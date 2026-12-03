@@ -8,11 +8,11 @@
 - Shared extensions: `app/extensions.py` (SQLAlchemy, Migrate, JWTManager, Swagger).
 - API documentation: Flasgger, Swagger UI at `/apidocs/` by default.
 - API prefix: `/api/v1`; baseline endpoint: `GET /api/v1/health`.
-- Persistence stack: Flask-SQLAlchemy, Flask-Migrate, PyMySQL for MySQL; SQLite is a development fallback if configured.
+- Persistence stack: Flask-SQLAlchemy, Flask-Migrate, Psycopg 3 for PostgreSQL 17; SQLite is Android-local only.
 - Validation: Marshmallow is the proposed installed library; verify actual dependencies before use.
 - Tests: pytest under `tests/`.
 - Client: Android application consuming JSON over HTTP(S).
-- Domain requirements, database schema and actual runtime state are not yet confirmed.
+- The initial eight-table schema is specified; runtime state and additional domain requirements require verification.
 
 ## Change discipline
 

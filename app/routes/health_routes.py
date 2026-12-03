@@ -29,3 +29,39 @@ def check_health():
               example: "1.0.0"
     """
     return HealthController.check_health()
+
+
+@health_bp.route("/health/database", methods=["GET"])
+def check_database_connection():
+    """
+    Check database connectivity
+    ---
+    tags:
+      - Health
+    summary: Check database connection
+    description: Executes a lightweight query to verify database connectivity.
+    responses:
+      200:
+        description: Database connection is successful
+        schema:
+          type: object
+          properties:
+            status:
+              type: string
+              example: success
+            message:
+              type: string
+              example: Database connection is successful
+      503:
+        description: Database is unavailable
+        schema:
+          type: object
+          properties:
+            status:
+              type: string
+              example: error
+            message:
+              type: string
+              example: Database connection is unavailable
+    """
+    return HealthController.check_database_connection()
