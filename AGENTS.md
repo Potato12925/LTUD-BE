@@ -1,0 +1,38 @@
+# Backend Agent Instructions
+
+## Scope
+
+These instructions apply to the entire BE repository. All paths are relative to BE root. Follow higher-priority instructions and applicable nested AGENTS.md files. Treat the existing implementation as evidence, not permission to ignore security or explicit requirements.
+
+## Required reading
+
+Read `docs/project-rules.md` and `docs/architecture-rules.md` before changing code. Read every additional document applicable to the task:
+
+| Task | Required additional files |
+| --- | --- |
+| Routes, controllers, schemas, API contracts, Swagger | `docs/api-rules.md` |
+| Services, repositories, models, persistence, migrations | `docs/database-rules.md`, `docs/database/README.md` |
+| Authentication, authorization, secrets, deployment | `docs/security-rules.md` |
+| Any implementation or bug fix | `docs/testing-rules.md` |
+| Android integration or API compatibility | `docs/api-rules.md`, `docs/security-rules.md` |
+| Documentation changes | The affected rule files and `docs/project-rules.md` |
+
+For cross-layer tasks, read all applicable documents. For persistence tasks, read the database index and the Markdown files for all affected tables, including inbound and outbound references. Read `docs/database/_table-template.md` when documenting a new approved table. The template is not an approved schema; never infer tables or relationships from placeholders.
+
+## Execution protocol
+
+1. Inspect relevant source files, tests, configuration and existing contracts before editing.
+2. Identify the affected layers and preserve unrelated behavior and user changes.
+3. Implement the smallest coherent change consistent with the architecture.
+4. Update Swagger, tests and confirmed schema documentation where applicable.
+5. Run relevant checks in the existing environment; never claim unexecuted checks passed.
+6. Report changed files, verification results, assumptions and unresolved blockers.
+
+## Non-negotiable constraints
+
+- Use Python, Flask, Flask Blueprints, Flasgger and the existing application factory.
+- Keep HTTP handling, business logic and persistence separated.
+- Do not introduce unrequested frameworks, dependencies, database entities or breaking API changes.
+- Never expose secrets or run destructive database operations without explicit authorization.
+- Keep every Markdown instruction file under or equal to 300 lines; split by responsibility if needed.
+- Write agent-facing documentation in English using actionable instructions, not end-user tutorials.
