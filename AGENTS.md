@@ -36,3 +36,8 @@ For cross-layer tasks, read all applicable documents. For persistence tasks, rea
 - Never expose secrets or run destructive database operations without explicit authorization.
 - Keep every Markdown instruction file under or equal to 300 lines; split by responsibility if needed.
 - Write agent-facing documentation in English using actionable instructions, not end-user tutorials.
+
+## API response requirements
+
+- For every new or modified API, follow `docs/api-rules.md`, including its **API Response Standards** and completion checklist.
+- Treat the six-field JSON envelope as the required API contract. Update existing endpoints only when they are in scope; do not refactor unrelated APIs as part of another task.

@@ -40,4 +40,5 @@
 - Maintain agent instructions in English, each file at most 300 lines.
 - Update affected rules only when an architectural decision or established convention changes.
 - Update API documentation with implementation changes; document schema changes only after confirmation.
+- Apply the mandatory JSON response envelope and API response checklist in `docs/api-rules.md` whenever creating or modifying an API.
 - If rules conflict with observed implementation, identify the discrepancy and resolve it within the requested scope; do not silently refactor unrelated code.

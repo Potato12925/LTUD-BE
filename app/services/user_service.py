@@ -1,0 +1,69 @@
+import time
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from app.models.user import User
+from app.repositories.user_repository import UserRepository
+
+
+class UserServiceError(Exception):
+    def __init__(self, message: str, code: str, status_code: int, errors=None):
+        super().__init__(message)
+        self.code = code
+        self.status_code = status_code
+        self.errors = errors
+
+
+class UserService:
+    @staticmethod
+    def list_users(page: int, limit: int):
+        rows, total = UserRepository.list_users((page - 1) * limit, limit)
+        pages = (total + limit - 1) // limit
+        return rows, {"pagination": {
+            "page": page, "limit": limit, "total_items": total,
+            "total_pages": pages, "has_next": page < pages,
+            "has_previous": page > 1,
+        }}
+
+    @staticmethod
+    def get(user_id: str):
+        user = UserRepository.get(user_id)
+        if user is None:
+            raise UserServiceError("User was not found", "USER_NOT_FOUND", 404)
+        return user
+
+    @staticmethod
+    def create(values: dict):
+        if UserRepository.get(values["id"]):
+            raise UserServiceError("User ID already exists", "USER_ALREADY_EXISTS", 409)
+        user = User(**values, created_at=int(time.time() * 1000))
+        return UserService._save(user, "Email already exists", "EMAIL_ALREADY_EXISTS")
+
+    @staticmethod
+    def update(user_id: str, values: dict):
+        user = UserService.get(user_id)
+        for key, value in values.items():
+            setattr(user, key, value)
+        return UserService._save(user, "Email already exists", "EMAIL_ALREADY_EXISTS")
+
+    @staticmethod
+    def delete(user_id: str):
+        user = UserService.get(user_id)
+        try:
+            UserRepository.delete(user)
+            UserRepository.commit()
+        except SQLAlchemyError as exc:
+            UserRepository.rollback()
+            raise UserServiceError("Could not delete user", "DATABASE_ERROR", 500) from exc
+
+    @staticmethod
+    def _save(user: User, conflict_message: str, conflict_code: str):
+        try:
+            UserRepository.add(user)
+            UserRepository.commit()
+        except IntegrityError as exc:
+            UserRepository.rollback()
+            raise UserServiceError(conflict_message, conflict_code, 409) from exc
+        except SQLAlchemyError as exc:
+            UserRepository.rollback()
+            raise UserServiceError("Could not save user", "DATABASE_ERROR", 500) from exc
+        return user

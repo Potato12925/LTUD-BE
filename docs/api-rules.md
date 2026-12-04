@@ -5,10 +5,8 @@
 - Use Flask Blueprints and the existing `/api/v1` prefix; avoid duplicating the prefix within routes.
 - Use resource-oriented paths and appropriate HTTP verbs for new endpoints.
 - Keep JSON property names consistent with existing contracts; use snake_case for new fields unless a contract requires otherwise.
-- Preserve existing response shapes, especially the health endpoint (`status`, `message`, `version`).
-- Do not introduce a global response envelope or breaking contract without explicit agreement.
-- For new errors, prefer a consistent JSON structure containing a safe message and stable machine-readable code, following existing conventions if present.
-- Use 200 for successful reads/updates, 201 for creation, 204 for successful empty responses, 400 for malformed input, 401 for missing/invalid authentication, 403 for forbidden access, 404 for missing resources, 409 for conflicts, and 422 for semantic validation if consistent with the API contract.
+- Use the response contract below for new and modified REST APIs. Existing endpoints outside task scope may be migrated separately; do not preserve a legacy contract when changing that endpoint.
+- Use 200 for successful reads/updates, 201 for creation, and 202 for accepted asynchronous work. Use the applicable 4xx/5xx status for failures; never return 200 for a failed request.
 - Never return a body with 204. Never expose stack traces in API responses.
 
 ## Validation and serialization
@@ -19,6 +17,46 @@
 - Serialize responses explicitly; never dump ORM internals or password hashes.
 - For collection endpoints, introduce bounded pagination when needed and document ordering, filters and limits.
 - Use ISO 8601 timestamps with explicit timezone for new timestamp contracts.
+
+## API Response Standards
+
+### Envelope and shared helpers
+
+- Every REST API response with a JSON body must contain exactly these top-level fields: `success`, `code`, `message`, `data`, `errors`, and `meta`. Do not add, remove, or rename top-level fields.
+- Use JSON booleans, `UPPER_SNAKE_CASE` result codes, `snake_case` JSON names, UTF-8 `application/json`, and ISO 8601 UTC timestamps.
+- Return `null` for absent values and `[]` for empty collections. `data` must be an object, array, or null; `errors` and `meta` must be objects or null.
+- Exceptions are file downloads, streaming responses, Swagger UI, and HTTP responses that have no body by definition (including 204).
+- Controllers must return `success_response()` or `error_response()` from `app/utils/response.py`; do not construct response dictionaries or call `jsonify()` in controllers. Success responses set `success=true`, `errors=null`; errors set `success=false`, `data=null`, `meta=null`.
+- Services return domain data or raise a suitable domain exception. They must not create Flask responses, call response helpers, or choose HTTP status codes. Routes declare endpoint/method, Swagger, and access decorators, then delegate to controllers.
+- Shared response utilities own the envelope; keep module-specific business logic out of `app/utils/`.
+
+### Status and result codes
+
+- Keep HTTP status and `success` consistent. Use 200 (success), 201 (created), 202 (accepted/in progress), 400 (invalid request), 401 (authentication required/invalid), 403 (forbidden), 404 (not found), 405 (method not allowed), 409 (conflict), 415 (unsupported media type), 422 (input validation), 429 (rate limited), 500 (internal error), 502 (upstream error), 503 (unavailable), and 504 (upstream timeout) as applicable.
+- Use stable, meaningful `UPPER_SNAKE_CASE` codes. Reuse an existing code for the same meaning; clients must make decisions from status and `code`, not `message`.
+- Examples include `SUCCESS`, `CREATED`, `PROCESSING`, `BAD_REQUEST`, `VALIDATION_ERROR`, `INVALID_CREDENTIALS`, `UNAUTHORIZED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `FORBIDDEN`, `NOT_FOUND`, `USER_NOT_FOUND`, `EMAIL_ALREADY_EXISTS`, `DATABASE_UNAVAILABLE`, `RATE_LIMIT_EXCEEDED`, `AI_SERVICE_ERROR`, `AI_SERVICE_TIMEOUT`, `INTERNAL_SERVER_ERROR`, and `SERVICE_UNAVAILABLE`.
+- Never expose stack traces, SQL, credentials, tokens, password hashes, or other internal details. Log diagnostic details on the backend and return safe messages.
+
+### Validation, pagination, and asynchronous work
+
+- Represent validation errors as a map from field names to arrays of messages, for example `{"email": ["Email is invalid"]}`. Use `VALIDATION_ERROR` and default to HTTP 422 for syntactically valid requests with invalid field values. Malformed request syntax may use 400.
+- For paginated collections, put metadata under `meta.pagination` with `page`, `limit`, `total_items`, `total_pages`, `has_next`, and `has_previous`. Pages start at 1; require a positive integer limit, cap its maximum, and validate parameters before querying. Empty results use `data: []`.
+- AI endpoints follow the same envelope. For accepted long-running work, return HTTP 202 with code `PROCESSING` and job/status data; do not describe unfinished work as complete. Use background processing only when supported by the existing system.
+
+### Global errors and Swagger
+
+- Normalize Flask HTTP exceptions, unhandled exceptions, SQLAlchemy/database failures, JWT callbacks, request validation failures, and external-service errors through global handlers or the appropriate boundary handler. Preserve meaningful original headers such as `Allow`, `Retry-After`, and `WWW-Authenticate`.
+- JWT callbacks must return the same error envelope for missing, invalid, and expired tokens. Do not let a global handler turn a failure into HTTP 200.
+- Document actual success and error responses for each endpoint in Flasgger, including all six envelope fields, field nullability/types, status codes, examples, and pagination metadata where relevant. Reuse Swagger 2 schemas via `$ref` when supported by the existing setup. Do not document a legacy `{status, message}` envelope.
+- Keep implementation and Swagger synchronized. The six-field contract is binding even when the current implementation or a legacy example differs.
+
+### Agent checklist
+
+- [ ] JSON responses have exactly the six required top-level fields; absent values are null and empty lists are `[]`.
+- [ ] Controllers use the shared response helpers; services do not return HTTP responses.
+- [ ] Status, result code, validation error map, and pagination metadata are correct where applicable.
+- [ ] Swagger matches success and failure responses and documents authentication/parameters.
+- [ ] Responses contain no secrets or internal diagnostics; relevant success and failure paths have tests.
 
 ## Swagger / Flasgger
 
