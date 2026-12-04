@@ -1,3 +1,5 @@
+
+from flask import current_app
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -9,9 +11,10 @@ class HealthService:
     @staticmethod
     def check_health():
         return {
-            "status": "success",
-            "message": "Backend is running",
-            "version": "1.0.0"
+            "status": "healthy",
+            "version": current_app.config.get(
+                "APP_VERSION", "1.0.0"
+            )
         }
 
     @staticmethod
@@ -19,6 +22,12 @@ class HealthService:
         try:
             db.session.execute(text("SELECT 1"))
             return True
+
         except SQLAlchemyError:
             db.session.rollback()
+
+            current_app.logger.exception(
+                "Database connection check failed"
+            )
+
             return False

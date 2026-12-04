@@ -1,7 +1,10 @@
+
 from flask import Blueprint
 from app.controllers.health_controller import HealthController
 
+
 health_bp = Blueprint("health", __name__)
+
 
 @health_bp.route("/health", methods=["GET"])
 def check_health():
@@ -11,22 +14,42 @@ def check_health():
     tags:
       - Health
     summary: Check backend status
-    description: Check whether the backend is running
+    description: Check whether the backend is running.
+    produces:
+      - application/json
     responses:
       200:
         description: Backend is running successfully
         schema:
           type: object
           properties:
-            status:
+            success:
+              type: boolean
+            code:
               type: string
-              example: success
             message:
               type: string
-              example: Backend is running
-            version:
-              type: string
-              example: "1.0.0"
+            data:
+              type: object
+              properties:
+                status:
+                  type: string
+                version:
+                  type: string
+            errors:
+              type: object
+            meta:
+              type: object
+        examples:
+          application/json:
+            success: true
+            code: SUCCESS
+            message: Backend is running
+            data:
+              status: healthy
+              version: "1.0.0"
+            errors: null
+            meta: null
     """
     return HealthController.check_health()
 
@@ -40,28 +63,62 @@ def check_database_connection():
       - Health
     summary: Check database connection
     description: Executes a lightweight query to verify database connectivity.
+    produces:
+      - application/json
     responses:
       200:
         description: Database connection is successful
         schema:
           type: object
           properties:
-            status:
+            success:
+              type: boolean
+            code:
               type: string
-              example: success
             message:
               type: string
-              example: Database connection is successful
+            data:
+              type: object
+              properties:
+                connected:
+                  type: boolean
+            errors:
+              type: object
+            meta:
+              type: object
+        examples:
+          application/json:
+            success: true
+            code: SUCCESS
+            message: Database connection is successful
+            data:
+              connected: true
+            errors: null
+            meta: null
       503:
         description: Database is unavailable
         schema:
           type: object
           properties:
-            status:
+            success:
+              type: boolean
+            code:
               type: string
-              example: error
             message:
               type: string
-              example: Database connection is unavailable
+            data:
+              type: object
+            errors:
+              type: object
+            meta:
+              type: object
+        examples:
+          application/json:
+            success: false
+            code: DATABASE_UNAVAILABLE
+            message: Database connection is unavailable
+            data: null
+            errors: null
+            meta: null
     """
     return HealthController.check_database_connection()

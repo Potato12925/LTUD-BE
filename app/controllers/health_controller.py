@@ -1,5 +1,6 @@
-from flask import jsonify
 from app.services.health_service import HealthService
+from app.utils.response import success_response, error_response
+
 
 class HealthController:
 
@@ -7,18 +8,29 @@ class HealthController:
     def check_health():
         result = HealthService.check_health()
 
-        return jsonify(result), 200
+        return success_response(
+            data=result,
+            message="Backend is running",
+            code="SUCCESS",
+            status_code=200
+        )
 
     @staticmethod
     def check_database_connection():
         connected = HealthService.check_database_connection()
-        if connected:
-            return jsonify({
-                "status": "success",
-                "message": "Database connection is successful"
-            }), 200
 
-        return jsonify({
-            "status": "error",
-            "message": "Database connection is unavailable"
-        }), 503
+        if connected:
+            return success_response(
+                data={
+                    "connected": True
+                },
+                message="Database connection is successful",
+                code="SUCCESS",
+                status_code=200
+            )
+
+        return error_response(
+            message="Database connection is unavailable",
+            code="DATABASE_UNAVAILABLE",
+            status_code=503
+        )
