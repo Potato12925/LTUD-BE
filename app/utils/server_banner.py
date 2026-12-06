@@ -56,7 +56,6 @@ def show_server_banner(app, host, port, debug):
 
     postgres_port = os.getenv("POSTGRES_PORT", "5432")
     postgres_db = os.getenv("POSTGRES_DB", "learngraph_db")
-    postgres_user = os.getenv("POSTGRES_USER", "learngraph")
 
     pgadmin_port = os.getenv("PGADMIN_PORT", "5050")
 
@@ -126,7 +125,6 @@ def show_server_banner(app, host, port, debug):
                 ("Database", postgres_db),
                 ("Host", "127.0.0.1"),
                 ("Port", postgres_port),
-                ("Username", postgres_user),
                 (
                     "pgAdmin GUI",
                     f"http://127.0.0.1:{pgadmin_port}"
@@ -135,7 +133,7 @@ def show_server_banner(app, host, port, debug):
         )
     )
 
-    console.rule(style="cyan")
+    console.rule(characters="-", style="cyan")
 
     console.print(
         "[bold yellow]Press CTRL+C to stop the server.[/]"

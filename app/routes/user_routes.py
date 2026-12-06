@@ -8,7 +8,7 @@ user_bp = Blueprint("users", __name__)
 
 @user_bp.route("/users", methods=["GET"])
 def list_users():
-    """List users with bounded pagination.
+    """List guest profiles with bounded pagination; registered accounts are excluded.
     ---
     tags: [Users]
     parameters:
@@ -30,7 +30,7 @@ def list_users():
 
 @user_bp.route("/users", methods=["POST"])
 def create_user():
-    """Create a user profile. id is supplied by the identity provider/client.
+    """Create a guest profile. id is supplied by the client.
     ---
     tags: [Users]
     consumes: [application/json]
@@ -44,14 +44,12 @@ def create_user():
           properties:
             id: {type: string}
             full_name: {type: string}
-            email: {type: string, format: email, x-nullable: true}
             avatar_url: {type: string, x-nullable: true}
             university: {type: string, x-nullable: true}
             major: {type: string, x-nullable: true}
-            auth_provider: {type: string, default: GUEST}
     responses:
       201: {description: Created, schema: {$ref: '#/definitions/Envelope'}}
-      409: {description: ID or email conflict, schema: {$ref: '#/definitions/Envelope'}}
+      409: {description: ID conflict, schema: {$ref: '#/definitions/Envelope'}}
       422: {description: Validation error, schema: {$ref: '#/definitions/Envelope'}}
     """
     payload = request.get_json(silent=True)
@@ -62,20 +60,22 @@ def create_user():
 
 @user_bp.route("/users/<string:user_id>", methods=["GET"])
 def get_user(user_id):
-    """Get a user by ID.
+    """Get a user by ID; registered accounts require the owner's access JWT.
     ---
     tags: [Users]
     parameters: [{name: user_id, in: path, type: string, required: true}]
     responses:
       200: {description: User, schema: {$ref: '#/definitions/Envelope'}}
       404: {description: Not found, schema: {$ref: '#/definitions/Envelope'}}
+      401: {description: Registered account requires authentication, schema: {$ref: '#/definitions/Envelope'}}
+      403: {description: Registered account belongs to another user, schema: {$ref: '#/definitions/Envelope'}}
     """
     return UserController.get(user_id)
 
 
 @user_bp.route("/users/<string:user_id>", methods=["PATCH"])
 def update_user(user_id):
-    """Update writable profile fields.
+    """Update writable profile fields; registered accounts require the owner's access JWT.
     ---
     tags: [Users]
     consumes: [application/json]
@@ -88,7 +88,6 @@ def update_user(user_id):
           type: object
           properties:
             full_name: {type: string}
-            email: {type: string, format: email, x-nullable: true}
             avatar_url: {type: string, x-nullable: true}
             university: {type: string, x-nullable: true}
             major: {type: string, x-nullable: true}
@@ -96,6 +95,8 @@ def update_user(user_id):
       200: {description: Updated, schema: {$ref: '#/definitions/Envelope'}}
       404: {description: Not found, schema: {$ref: '#/definitions/Envelope'}}
       422: {description: Validation error, schema: {$ref: '#/definitions/Envelope'}}
+      401: {description: Registered account requires authentication, schema: {$ref: '#/definitions/Envelope'}}
+      403: {description: Registered account belongs to another user, schema: {$ref: '#/definitions/Envelope'}}
     """
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
@@ -105,13 +106,15 @@ def update_user(user_id):
 
 @user_bp.route("/users/<string:user_id>", methods=["DELETE"])
 def delete_user(user_id):
-    """Delete a user profile.
+    """Delete a user profile; registered accounts require the owner's access JWT.
     ---
     tags: [Users]
     parameters: [{name: user_id, in: path, type: string, required: true}]
     responses:
       200: {description: Deleted, schema: {$ref: '#/definitions/Envelope'}}
       404: {description: Not found, schema: {$ref: '#/definitions/Envelope'}}
+      401: {description: Registered account requires authentication, schema: {$ref: '#/definitions/Envelope'}}
+      403: {description: Registered account belongs to another user, schema: {$ref: '#/definitions/Envelope'}}
     """
     return UserController.delete(user_id)
 

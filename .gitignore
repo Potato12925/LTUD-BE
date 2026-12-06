@@ -13,3 +13,11 @@ instance/
 
 .idea/
 .vscode/
+
+prompt/
+# pgAdmin credentials
+docker/pgadmin/.pgpass
+
+# Auto-generated pgAdmin configuration
+docker/pgadmin/servers.json
+docker/pgadmin/.pgpass

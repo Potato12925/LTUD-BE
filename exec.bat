@@ -1,6 +1,15 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0" || goto :fail
+echo [INFO] Generating pgAdmin configuration...
+
+".venv\Scripts\python.exe" scripts\setup_pgadmin.py
+
+if errorlevel 1 (
+    echo [ERROR] Failed to generate pgAdmin configuration.
+    pause
+    exit /b 1
+)
 
 if not exist ".venv\Scripts\python.exe" goto :setup_required
 if not exist ".env" goto :setup_required

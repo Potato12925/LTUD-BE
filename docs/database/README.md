@@ -1,17 +1,21 @@
 # PostgreSQL Schema Registry
 
 - Database: `learngraph_db`; schema: `public`; engine: PostgreSQL 17.
-- Baseline: `docker/init/001_schema.sql`; eight tables converted from Android SQLite specification.
+- Baseline: `docker/init/001_schema.sql`; eight learning tables plus four authentication tables.
 - Read affected table files and their references. The template is not a physical table.
 - Use BIGINT epoch milliseconds, BIGINT identity IDs, JSONB for JSON fields, BOOLEAN for flags. Keep users.id as TEXT.
 - Source DDL takes precedence for auth_provider default (GUEST).
-- No seed data, authentication credentials, cloud sync or file upload implementation is included.
+- No seed data, cloud sync or file upload implementation is included. Auth credentials use private tables/columns.
 - Do not expose shared guest_local identity across remote users.
 - Cross-subject and graph invariants require service validation; JSON node IDs have no FK.
 
 ## Table index
 
 - [users](users.md)
+- [otp_challenges](otp_challenges.md)
+- [password_reset_grants](password_reset_grants.md)
+- [auth_sessions](auth_sessions.md)
+- [auth_rate_limits](auth_rate_limits.md)
 - [subjects](subjects.md)
 - [document_scans](document_scans.md)
 - [concept_nodes](concept_nodes.md)

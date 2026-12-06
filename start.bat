@@ -1,6 +1,15 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
+echo [INFO] Generating pgAdmin configuration...
+
+".venv\Scripts\python.exe" scripts\setup_pgadmin.py
+
+if errorlevel 1 (
+    echo [ERROR] Failed to generate pgAdmin configuration.
+    pause
+    exit /b 1
+)
 
 title LearnGraph AI - First Time Setup
 color 0B

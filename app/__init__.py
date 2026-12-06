@@ -1,14 +1,21 @@
 from flask import Flask
+from datetime import timedelta
 
 from config import Config
 from app.extensions import db, migrate, jwt, swagger
+from app.utils.response import error_response
+from app.utils.logging_config import configure_logging, register_request_logging
 
 
-def create_app(config_override=None):
+def create_app(config_override=None, log_startup=True):
     app = Flask(__name__)
     app.config.from_object(Config)
     if config_override:
         app.config.update(config_override)
+    configure_logging(app)
+    register_request_logging(app)
+    app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(seconds=app.config["JWT_ACCESS_TOKEN_EXPIRES_SECONDS"])
+    app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(seconds=app.config["JWT_REFRESH_TOKEN_EXPIRES_SECONDS"])
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -18,7 +25,83 @@ def create_app(config_override=None):
     from app import models
     from app.routes.health_routes import health_bp
     from app.routes.user_routes import user_bp
+    from app.routes.auth_routes import auth_bp
+    from app.models.auth import AuthSession
+    from app.models.user import User
+    from flask_jwt_extended import get_jwt_identity
+    from werkzeug.exceptions import HTTPException
+    from sqlalchemy.exc import SQLAlchemyError
+
+    @jwt.token_in_blocklist_loader
+    def session_revoked(_header, claims):
+        sid = claims.get("sid")
+        session = db.session.get(AuthSession, sid) if sid else None
+        user = db.session.get(User, claims.get("sub")) if session else None
+        from app.services.auth_service import now_ms
+        return not session or not user or user.auth_provider != "EMAIL" or not user.email_verified_at or session.revoked_at is not None or session.expires_at <= now_ms() or session.user_id != user.id or session.auth_version != user.auth_version or claims.get("av") != user.auth_version
+
+    @jwt.unauthorized_loader
+    def missing_token(_reason):
+        return error_response("Authorization required", "UNAUTHORIZED", 401)
+
+    @jwt.invalid_token_loader
+    def invalid_token(_reason):
+        return error_response("Invalid token", "UNAUTHORIZED", 401)
+
+    @jwt.expired_token_loader
+    def expired_token(_header, _claims):
+        return error_response("Token expired", "TOKEN_EXPIRED", 401)
+
+    @jwt.revoked_token_loader
+    def revoked_token(_header, _claims):
+        return error_response("Token revoked", "TOKEN_REVOKED", 401)
+
+    @jwt.needs_fresh_token_loader
+    def fresh_token(_header, _claims):
+        return error_response("Authorization required", "UNAUTHORIZED", 401)
+
+    @app.errorhandler(HTTPException)
+    def http_error(exc):
+        response, status = error_response(exc.description if exc.code < 500 else "Request failed", "INVALID_REQUEST" if exc.code < 500 else "INTERNAL_ERROR", exc.code)
+        for header in ("Allow", "Retry-After", "WWW-Authenticate"):
+            if header in exc.get_response().headers:
+                response.headers[header] = exc.get_response().headers[header]
+        return response, status
+
+    @app.errorhandler(SQLAlchemyError)
+    def db_error(_exc):
+        db.session.rollback()
+        return error_response("Database unavailable", "DATABASE_UNAVAILABLE", 503)
+
+    @app.errorhandler(Exception)
+    def internal_error(exc):
+        app.logger.exception("Unhandled request error")
+        db.session.rollback()
+        return error_response("Internal server error", "INTERNAL_ERROR", 500)
 
     app.register_blueprint(health_bp, url_prefix="/api/v1")
     app.register_blueprint(user_bp, url_prefix="/api/v1")
+    app.register_blueprint(auth_bp, url_prefix="/api/v1")
+
+    from app.utils.startup_logging import log_startup_status
+    host = app.config.get("HOST", "127.0.0.1")
+    port = app.config.get("PORT", 5000)
+    swagger_path = app.config.get("SWAGGER", {}).get("specs_route", "/apidocs/")
+    if log_startup:
+        log_startup_status(app, f"http://{host}:{port}", f"http://{host}:{port}{swagger_path}")
+
+    @app.cli.command("auth-cleanup")
+    def auth_cleanup():
+        """Remove expired authentication records and pending credentials."""
+        from app.models.auth import OtpChallenge, PasswordResetGrant, AuthRateLimit
+        from app.services.auth_service import now_ms
+        from sqlalchemy import delete, select
+        cutoff = now_ms()
+        db.session.execute(delete(PasswordResetGrant).where(PasswordResetGrant.expires_at < cutoff))
+        db.session.execute(delete(OtpChallenge).where(OtpChallenge.expires_at < cutoff,
+            ~OtpChallenge.challenge_id.in_(select(PasswordResetGrant.challenge_id))))
+        db.session.execute(delete(AuthSession).where(AuthSession.expires_at < cutoff))
+        db.session.execute(delete(AuthRateLimit).where(AuthRateLimit.expires_at < cutoff))
+        db.session.commit()
+
     return app

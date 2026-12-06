@@ -25,29 +25,36 @@ class UserService:
         }}
 
     @staticmethod
-    def get(user_id: str):
+    def get(user_id: str, actor_id: str | None = None):
         user = UserRepository.get(user_id)
         if user is None:
             raise UserServiceError("User was not found", "USER_NOT_FOUND", 404)
+        if user.auth_provider != "GUEST":
+            if actor_id is None:
+                raise UserServiceError("Authorization required", "UNAUTHORIZED", 401)
+            if actor_id != user_id:
+                raise UserServiceError("Forbidden", "FORBIDDEN", 403)
         return user
 
     @staticmethod
     def create(values: dict):
         if UserRepository.get(values["id"]):
             raise UserServiceError("User ID already exists", "USER_ALREADY_EXISTS", 409)
-        user = User(**values, created_at=int(time.time() * 1000))
+        allowed = {key: values[key] for key in ("id", "full_name", "avatar_url", "university", "major") if key in values}
+        user = User(**allowed, auth_provider="GUEST", created_at=int(time.time() * 1000))
         return UserService._save(user, "Email already exists", "EMAIL_ALREADY_EXISTS")
 
     @staticmethod
-    def update(user_id: str, values: dict):
-        user = UserService.get(user_id)
-        for key, value in values.items():
-            setattr(user, key, value)
+    def update(user_id: str, values: dict, actor_id: str | None = None):
+        user = UserService.get(user_id, actor_id)
+        for key in ("full_name", "avatar_url", "university", "major"):
+            if key in values:
+                setattr(user, key, values[key])
         return UserService._save(user, "Email already exists", "EMAIL_ALREADY_EXISTS")
 
     @staticmethod
-    def delete(user_id: str):
-        user = UserService.get(user_id)
+    def delete(user_id: str, actor_id: str | None = None):
+        user = UserService.get(user_id, actor_id)
         try:
             UserRepository.delete(user)
             UserRepository.commit()
