@@ -38,12 +38,11 @@ def test_user_crud(client):
     assert client.get("/api/v1/users/u-1").status_code == 404
 
 
-def test_user_validation_and_email_conflict(client):
+def test_user_validation_and_email_registration_bypass(client):
     invalid = client.post("/api/v1/users", json={"id": "u-1"})
     assert invalid.status_code == 422
     assert invalid.json["code"] == "VALIDATION_ERROR"
 
     client.post("/api/v1/users", json={"id": "u-1", "full_name": "First", "email": "a@example.com"})
-    conflict = client.post("/api/v1/users", json={"id": "u-2", "full_name": "Second", "email": "a@example.com"})
-    assert conflict.status_code == 409
-    assert conflict.json["code"] == "EMAIL_ALREADY_EXISTS"
+    assert client.post("/api/v1/users", json={"id": "u-2", "full_name": "Second", "email": "a@example.com"}).status_code == 422
+    assert client.post("/api/v1/users", json={"id": "u-3", "full_name": "Third", "auth_provider": "EMAIL"}).status_code == 422

@@ -1,34 +1,72 @@
 services:
   postgres:
     image: postgres:17
+
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/init/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 20
+
     restart: unless-stopped
+
   pgadmin:
     image: dpage/pgadmin4:9
+
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?Set PGADMIN_DEFAULT_EMAIL}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD}
+
+      # Automatic server configuration
+      PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
+      PGADMIN_SERVER_JSON_FILE: /pgadmin4/servers.json
+      PGPASS_FILE: /pgadmin4/pgpass
+
     ports:
       - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+
     volumes:
       - pgadmin_data:/var/lib/pgadmin
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - ./docker/pgadmin/.pgpass:/pgadmin4/pgpass:ro
+
+    # Synchronize PostgreSQL password before starting pgAdmin
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+
+        STORAGE_DIR="/var/lib/pgadmin/storage/$$(echo "$$PGADMIN_DEFAULT_EMAIL" | tr '@' '_')"
+
+        mkdir -p "$$STORAGE_DIR"
+
+        cp /pgadmin4/pgpass "$$STORAGE_DIR/.pgpass"
+
+        chmod 600 "$$STORAGE_DIR/.pgpass"
+
+        echo "[OK] PostgreSQL password file configured."
+
+        exec /entrypoint.sh
+
     depends_on:
       postgres:
         condition: service_healthy
+
     restart: unless-stopped
+
 volumes:
   postgres_data:
   pgadmin_data:

@@ -7,11 +7,9 @@ class UserCreateSchema(Schema):
 
     id = fields.String(required=True, validate=validate.Length(min=1, max=255))
     full_name = fields.String(required=True, validate=validate.Length(min=1, max=255))
-    email = fields.Email(allow_none=True, load_default=None)
     avatar_url = fields.String(allow_none=True, load_default=None)
     university = fields.String(allow_none=True, load_default=None)
     major = fields.String(allow_none=True, load_default=None)
-    auth_provider = fields.String(load_default="GUEST", validate=validate.Length(min=1, max=100))
 
 
 class UserUpdateSchema(Schema):
@@ -19,7 +17,6 @@ class UserUpdateSchema(Schema):
         unknown = RAISE
 
     full_name = fields.String(validate=validate.Length(min=1, max=255))
-    email = fields.Email(allow_none=True)
     avatar_url = fields.String(allow_none=True)
     university = fields.String(allow_none=True)
     major = fields.String(allow_none=True)

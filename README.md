@@ -13,7 +13,7 @@ LearnGraph AI hỗ trợ sinh viên hệ thống hóa kiến thức từ slide b
 - Chẩn đoán lỗ hổng kiến thức và hiển thị mức độ thông thạo.
 - Tạo phiên học phục hồi cá nhân hóa, hỗ trợ AI Tutor và ôn tập ngắt quãng.
 
-**Trạng thái:** Backend đang ở giai đoạn xây dựng nền tảng. Cấu trúc Flask, Swagger, PostgreSQL và quy trình khởi động là nền tảng cho các module nghiệp vụ; danh sách trên là phạm vi phát triển, không phải danh sách API đã hoàn thành.
+**Trạng thái:** Health, guest user CRUD và email/password auth đã triển khai. Các tính năng học tập và AI trong danh sách trên là phạm vi phát triển, không phải danh sách API đã hoàn thành. Xem [STATUS.md](STATUS.md) và [API contract](docs/project/API_CONTRACT.md).
 
 ## 2. Công nghệ sử dụng
 
@@ -202,7 +202,7 @@ Mở **Servers → LearnGraph PostgreSQL → Databases → learngraph_db → Sch
 | [quiz_attempts](docs/database/quiz_attempts.md) | Lịch sử trả lời và truy vết lỗi |
 | [study_sessions](docs/database/study_sessions.md) | Phiên học phục hồi |
 
-PostgreSQL tự chạy `docker/init/001_schema.sql` khi data volume được khởi tạo lần đầu. Những lần chạy sau giữ lại dữ liệu cũ. Thay đổi SQL init không tự cập nhật schema đã tồn tại. Sử dụng migration được kiểm tra để thay đổi database; không tạo lại các bảng đã tồn tại bằng migration trùng lặp.
+PostgreSQL tự chạy `docker/init/001_schema.sql` khi data volume được khởi tạo lần đầu. Những lần chạy sau giữ lại dữ liệu cũ. Với auth implementation này, chủ dự án sẽ tạo lại database sạch theo hướng dẫn bên dưới; không chạy migration cho auth baseline này.
 
 ## 10. Chạy thủ công và kiểm thử
 
@@ -272,11 +272,29 @@ docker compose stop
 - Đọc [AGENTS.md](AGENTS.md) trước khi giao task cho coding agent.
 - Tuân thủ các rules tương ứng trong `docs/` và kiến trúc phân tầng hiện tại.
 - Mỗi bảng có một file Markdown bằng tiếng Anh trong `docs/database/`, bao gồm columns, constraints, indexes, inbound/outbound references.
-- Đồng bộ tài liệu, SQLAlchemy models và migrations khi thay đổi schema.
+- Đồng bộ tài liệu và SQLAlchemy models khi thay đổi schema; dùng migration cho thay đổi sau baseline auth này.
 - Không vượt quá 300 dòng cho mỗi tài liệu dành cho agent.
 - Cập nhật Swagger khi thêm hoặc thay đổi API; chạy kiểm thử liên quan trước khi commit.
 - Không commit secrets, dữ liệu database, virtual environments hoặc cache Python.
-
 ## 13. Phạm vi sử dụng
 
-Dự án phục vụ học tập và phát triển LearnGraph AI. Cấu hình Docker và Flask hiện tại hướng đến môi trường local development, chưa phải cấu hình production. Các module AI, xác thực, đồng bộ offline và API nghiệp vụ cần được triển khai và kiểm thử theo tiến độ dự án.
+Dự án phục vụ học tập và phát triển LearnGraph AI. Cấu hình Docker và Flask hiện tại hướng đến môi trường local development, chưa phải cấu hình production. Email/password auth đã được triển khai; các module AI, Google Sign-In, đồng bộ offline và API nghiệp vụ khác còn theo tiến độ dự án.
+## 14. Email/password auth setup
+
+The implemented Android contract is [API_CONTRACT.md](docs/project/API_CONTRACT.md). Create a dedicated Gmail sender account, enable Google 2-Step Verification, and create an App Password if that account permits it. Some managed/protected accounts do not permit App Passwords. Gmail sending limits apply. Put the **App Password**, never the normal Gmail password, in `SMTP_APP_PASSWORD` in your private `.env`. Never ship SMTP credentials in Android. This is Gmail SMTP transport, not Google Sign-In or OAuth; another transactional mail transport can replace the email service later.
+
+Generate three independent random secrets for `SECRET_KEY`, `JWT_SECRET_KEY` and `OTP_HMAC_KEY`; replace all placeholders in `.env`. For example, run `python -c "import secrets; print(secrets.token_urlsafe(48))"` three separate times and place the results privately. Auth rejects placeholder/weak secrets outside tests. SMTP uses port 587, certificate-verified STARTTLS and a bounded timeout. Health and guest user APIs remain usable if SMTP is not configured; registration returns `EMAIL_SERVICE_UNAVAILABLE` rather than pretending delivery succeeded. Use HTTPS and a production WSGI server outside local development. Run `flask --app run:app auth-cleanup` frequently to remove expired auth records and pending credential hashes.
+
+**Owner-executed clean initialization:** The following PostgreSQL volume removal permanently deletes its database contents. Back up anything needed first. The confirmed Compose service is `postgres`; the named PostgreSQL data volume is `ltud-be_postgres_data`. `pgadmin` uses separate `ltud-be_pgadmin_data`. Run from this repository root, after stopping/removing this project's containers:
+
+```powershell
+docker compose down
+docker volume rm ltud-be_postgres_data
+docker compose up -d --wait
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB -c "\dt"'
+Get-Content docker/verify.sql | docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB'
+```
+
+Check `docker compose config --volumes` before volume removal if the Compose project name was overridden. Do not use `docker compose down -v` for a PostgreSQL-only reset: it also removes pgAdmin state. Editing SQL, restarting containers, or rebuilding images does not initialize an existing PostgreSQL volume. No `flask db upgrade` or stamping is required for this auth baseline. `start.bat` and `exec.bat` start containers without resetting volumes.
+
+For a manual Gmail smoke test, run `exec.bat` after private SMTP and secret configuration. In `/apidocs/`, submit `POST /api/v1/auth/register` using a test inbox you control, read the six-digit code in that inbox, then submit `/api/v1/auth/register/verify`. Follow with login, `/auth/me`, forgot/verify/reset and logout. Do not copy OTPs, JWTs or passwords into logs, Git or chat. Live Gmail delivery was not part of automated testing.

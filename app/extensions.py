@@ -7,7 +7,10 @@ db = SQLAlchemy()
 migrate = Migrate()
 jwt = JWTManager()
 swagger = Swagger(template={
+    "securityDefinitions": {"Bearer": {"type": "apiKey", "name": "Authorization", "in": "header", "description": "Bearer <JWT>"}},
     "definitions": {
+        "ChallengeRequest": {"type": "object", "required": ["challenge_id"], "properties": {"challenge_id": {"type": "string"}}},
+        "OtpVerification": {"type": "object", "required": ["challenge_id", "otp"], "properties": {"challenge_id": {"type": "string"}, "otp": {"type": "string", "pattern": "^[0-9]{6}$"}}},
         "Envelope": {
             "type": "object",
             "required": ["success", "code", "message", "data", "errors", "meta"],

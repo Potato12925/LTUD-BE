@@ -4,6 +4,12 @@
 
 These instructions apply to the entire BE repository. All paths are relative to BE root. Follow higher-priority instructions and applicable nested AGENTS.md files. Treat the existing implementation as evidence, not permission to ignore security or explicit requirements.
 
+## Workspace and file location
+
+- Make all repository reads and edits for this project directly in `C:\Users\Acer\Documents\GitHub\LTUD-BE`.
+- Do not create or switch to a separate workspace, worktree, checkout, or copied project directory unless the user explicitly asks for it.
+- If the active tool workspace points elsewhere, explicitly set the command working directory to the repository path above; do not treat the active workspace directory as authorization to create another workspace.
+
 ## Required reading
 
 Read `docs/project-rules.md` and `docs/architecture-rules.md` before changing code. Read every additional document applicable to the task:

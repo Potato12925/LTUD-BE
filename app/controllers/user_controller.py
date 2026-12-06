@@ -1,4 +1,6 @@
 from marshmallow import ValidationError
+from flask import request
+from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
 
 from app.schemas.user_schema import (
     UserCreateSchema, UserUpdateSchema, serialize_user,
@@ -8,6 +10,13 @@ from app.utils.response import error_response, success_response
 
 
 class UserController:
+    @staticmethod
+    def _actor_id():
+        if not request.headers.get("Authorization"):
+            return None
+        verify_jwt_in_request()
+        return get_jwt_identity()
+
     @staticmethod
     def _run(action, created=False, deleted=False):
         try:
@@ -31,7 +40,7 @@ class UserController:
 
     @staticmethod
     def get(user_id):
-        return UserController._run(lambda: UserService.get(user_id))
+        return UserController._run(lambda: UserService.get(user_id, UserController._actor_id()))
 
     @staticmethod
     def create(payload):
@@ -49,8 +58,8 @@ class UserController:
                 raise ValidationError({"_schema": ["At least one writable field is required"]})
         except ValidationError as exc:
             return error_response("Request validation failed", "VALIDATION_ERROR", 422, exc.messages)
-        return UserController._run(lambda: UserService.update(user_id, values))
+        return UserController._run(lambda: UserService.update(user_id, values, UserController._actor_id()))
 
     @staticmethod
     def delete(user_id):
-        return UserController._run(lambda: UserService.delete(user_id), deleted=True)
+        return UserController._run(lambda: UserService.delete(user_id, UserController._actor_id()), deleted=True)

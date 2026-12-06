@@ -9,7 +9,7 @@ class UserRepository:
 
     @staticmethod
     def list_users(offset: int, limit: int) -> tuple[list[User], int]:
-        query = User.query.order_by(User.created_at.desc(), User.id.asc())
+        query = User.query.filter_by(auth_provider="GUEST").order_by(User.created_at.desc(), User.id.asc())
         total = query.count()
         return query.offset(offset).limit(limit).all(), total
 

@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -7,6 +8,28 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+    OTP_HMAC_KEY = os.getenv("OTP_HMAC_KEY", "")
+    OTP_TTL_SECONDS = int(os.getenv("OTP_TTL_SECONDS", "300"))
+    OTP_RESEND_COOLDOWN_SECONDS = int(os.getenv("OTP_RESEND_COOLDOWN_SECONDS", "60"))
+    OTP_MAX_ATTEMPTS = int(os.getenv("OTP_MAX_ATTEMPTS", "5"))
+    OTP_MAX_REQUESTS_PER_EMAIL_HOUR = int(os.getenv("OTP_MAX_REQUESTS_PER_EMAIL_HOUR", "5"))
+    OTP_MAX_REQUESTS_PER_IP_HOUR = int(os.getenv("OTP_MAX_REQUESTS_PER_IP_HOUR", "30"))
+    OTP_MAX_VERIFY_PER_EMAIL_HOUR = int(os.getenv("OTP_MAX_VERIFY_PER_EMAIL_HOUR", "20"))
+    OTP_MAX_VERIFY_PER_IP_HOUR = int(os.getenv("OTP_MAX_VERIFY_PER_IP_HOUR", "100"))
+    LOGIN_MAX_PER_EMAIL_15_MIN = int(os.getenv("LOGIN_MAX_PER_EMAIL_15_MIN", "10"))
+    LOGIN_MAX_PER_IP_15_MIN = int(os.getenv("LOGIN_MAX_PER_IP_15_MIN", "50"))
+    PASSWORD_RESET_TOKEN_TTL_SECONDS = int(os.getenv("PASSWORD_RESET_TOKEN_TTL_SECONDS", "600"))
+    JWT_ACCESS_TOKEN_EXPIRES_SECONDS = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRES_SECONDS", "900"))
+    JWT_REFRESH_TOKEN_EXPIRES_SECONDS = int(os.getenv("JWT_REFRESH_TOKEN_EXPIRES_SECONDS", "604800"))
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(seconds=JWT_ACCESS_TOKEN_EXPIRES_SECONDS)
+    JWT_REFRESH_TOKEN_EXPIRES = timedelta(seconds=JWT_REFRESH_TOKEN_EXPIRES_SECONDS)
+    SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")
+    SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "")
+    SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL", "")
+    SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "LearnGraph")
+    SMTP_TIMEOUT_SECONDS = int(os.getenv("SMTP_TIMEOUT_SECONDS", "10"))
 
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL",
