@@ -84,13 +84,15 @@ def _issued(challenge):
     return {"challenge_id": challenge.challenge_id, "expires_in": ttl, "resend_after": setting("OTP_RESEND_COOLDOWN_SECONDS")}
 
 
-def _challenge(email, purpose, user_id=None, name=None, password_hash=None, dummy=False):
+def _challenge(email, purpose, user_id=None, name=None, password_hash=None, dummy=False,
+               university=None, major=None):
     issued = now_ms()
     challenge_id = secrets.token_urlsafe(32)
     otp = f"{secrets.randbelow(1000000):06d}"
     challenge = OtpChallenge(challenge_id=challenge_id, email=email, purpose=purpose, user_id=user_id,
                              otp_digest=otp_digest(challenge_id, purpose, otp) if not dummy else None,
                              pending_full_name=name, pending_password_hash=password_hash,
+                             pending_university=university, pending_major=major,
                              created_at=issued, expires_at=issued + setting("OTP_TTL_SECONDS") * 1000,
                              delivery_status="DUMMY" if dummy else "PENDING")
     db.session.add(challenge)
@@ -132,7 +134,8 @@ class AuthService:
         if AuthRepository.user_by_email(email):
             raise AuthError("EMAIL_ALREADY_EXISTS", 409)
         password_hash = generate_password_hash(data["password"], method="scrypt")
-        challenge, otp = _challenge(email, "REGISTER", name=data["full_name"], password_hash=password_hash)
+        challenge, otp = _challenge(email, "REGISTER", name=data["full_name"], password_hash=password_hash,
+                                    university=data["university"], major=data["major"])
         _deliver(challenge, otp)
         return _issued(challenge)
 
@@ -170,7 +173,8 @@ class AuthService:
         db.session.commit()
         dummy = old.delivery_status in ("DUMMY", "FAILED")
         new, otp = _challenge(old.email, old.purpose, None if dummy else old.user_id,
-                              old.pending_full_name, old.pending_password_hash, dummy=dummy)
+                              old.pending_full_name, old.pending_password_hash, dummy=dummy,
+                              university=old.pending_university, major=old.pending_major)
         try:
             if new.delivery_status != "DUMMY":
                 _deliver(new, otp, generic=old.purpose == "PASSWORD_RESET")
@@ -214,6 +218,7 @@ class AuthService:
                 raise AuthError("EMAIL_ALREADY_EXISTS", 409)
             user = User(id=str(uuid.uuid4()), full_name=challenge.pending_full_name, email=challenge.email,
                         password_hash=challenge.pending_password_hash, email_verified_at=now,
+                        university=challenge.pending_university, major=challenge.pending_major,
                         auth_provider="EMAIL", created_at=now)
             db.session.add(user)
             challenge.pending_password_hash = None

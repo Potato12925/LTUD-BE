@@ -16,6 +16,8 @@ class RegisterSchema(StrictSchema):
     full_name = fields.String(required=True)
     email = fields.Email(required=True)
     password = fields.String(required=True)
+    university = fields.String(allow_none=True, load_default=None)
+    major = fields.String(allow_none=True, load_default=None)
 
     @validates("full_name")
     def validate_name(self, value, **kwargs):
@@ -25,6 +27,22 @@ class RegisterSchema(StrictSchema):
     @validates("password")
     def validate_password(self, value, **kwargs):
         password_policy(value)
+
+    @validates("university")
+    def validate_university(self, value, **kwargs):
+        if value is not None and len(value.strip()) > 255:
+            raise ValidationError("University must be at most 255 characters")
+
+    @validates("major")
+    def validate_major(self, value, **kwargs):
+        if value is not None and len(value.strip()) > 255:
+            raise ValidationError("Major must be at most 255 characters")
+
+    def load(self, data, *, many=None, partial=None, unknown=None):
+        result = super().load(data, many=many, partial=partial, unknown=unknown)
+        for key in ("university", "major"):
+            result[key] = (result[key].strip() or None) if result[key] is not None else None
+        return result
 
 
 class EmailSchema(StrictSchema):

@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app import create_app
 from app.extensions import db
 from app.models.user import User
+from app.models.auth import OtpChallenge
 from app.services.email_service import EmailService
 
 
@@ -25,8 +26,9 @@ def test_fresh_postgres_schema_and_registration(monkeypatch):
             inspector = inspect(db.engine)
             assert {"users", "otp_challenges", "password_reset_grants", "auth_sessions", "auth_rate_limits", "subjects"} <= set(inspector.get_table_names())
             assert {column.name for column in User.__table__.columns}.issubset({column["name"] for column in inspector.get_columns("users")})
+            assert {column.name for column in OtpChallenge.__table__.columns}.issubset({column["name"] for column in inspector.get_columns("otp_challenges")})
         with app.test_client() as client:
-            response = client.post("/api/v1/auth/register", json={"full_name": "Probe", "email": email.upper(), "password": "a sufficiently long password"})
+            response = client.post("/api/v1/auth/register", json={"full_name": "Probe", "email": email.upper(), "password": "a sufficiently long password", "university": "PTIT", "major": "Information Technology"})
             assert response.status_code == 202, response.json
             challenge_id = response.json["data"]["challenge_id"]
             def verify_once():
@@ -37,6 +39,9 @@ def test_fresh_postgres_schema_and_registration(monkeypatch):
                 results = list(pool.map(lambda _: verify_once(), range(2)))
             assert sorted(status for status, _ in results) == [201, 400], results
             assert client.post("/api/v1/auth/login", json={"email": email, "password": "a sufficiently long password"}).status_code == 200
+            with app.app_context():
+                user = db.session.execute(db.select(User).where(User.email == email)).scalar_one()
+                assert (user.university, user.major) == ("PTIT", "Information Technology")
         with app.app_context():
             db.session.add(User(id=str(uuid.uuid4()), full_name="Duplicate", email=email.upper(), created_at=1))
             with pytest.raises(IntegrityError):

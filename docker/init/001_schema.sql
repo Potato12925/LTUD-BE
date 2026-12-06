@@ -24,6 +24,8 @@ CREATE TABLE otp_challenges (
     otp_digest TEXT,
     pending_full_name TEXT,
     pending_password_hash TEXT,
+    pending_university TEXT,
+    pending_major TEXT,
     created_at BIGINT NOT NULL,
     expires_at BIGINT NOT NULL,
     failed_attempts INTEGER NOT NULL DEFAULT 0 CHECK (failed_attempts >= 0),

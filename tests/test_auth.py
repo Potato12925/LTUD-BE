@@ -186,3 +186,95 @@ def test_reset_grant_expiry(auth):
     clock[0] += 601_000
     response = client.post("/api/v1/auth/password/reset", json={"reset_token": verified.json["data"]["reset_token"], "new_password": "another sufficiently long password"})
     assert response.json["code"] == "RESET_TOKEN_INVALID"
+
+
+def test_registration_profile_persists_after_resend(auth):
+    client, delivered, clock, app = auth
+    payload = {"full_name": "Nguyen Van A", "email": " STUDENT@Example.com ",
+               "password": "Example123", "university": "  Đại học Bách khoa  ",
+               "major": "  Công nghệ thông tin  "}
+    sent = client.post("/api/v1/auth/register", json=payload)
+    assert sent.status_code == 202
+    original_id = sent.json["data"]["challenge_id"]
+    with app.app_context():
+        assert User.query.count() == 0
+        original = db.session.get(OtpChallenge, original_id)
+        assert original.email == "student@example.com"
+        assert original.pending_full_name == payload["full_name"]
+        assert original.pending_password_hash != payload["password"]
+        assert original.pending_university == "Đại học Bách khoa"
+        assert original.pending_major == "Công nghệ thông tin"
+    clock[0] += 61_000
+    resent = client.post("/api/v1/auth/otp/resend", json={"challenge_id": original_id})
+    assert resent.status_code == 202
+    new_id = resent.json["data"]["challenge_id"]
+    assert new_id != original_id
+    with app.app_context():
+        old = db.session.get(OtpChallenge, original_id)
+        new = db.session.get(OtpChallenge, new_id)
+        assert old.revoked_at is not None
+        assert new.pending_full_name == payload["full_name"]
+        assert new.pending_password_hash is not None
+        assert new.pending_password_hash != payload["password"]
+        assert new.pending_university == "Đại học Bách khoa"
+        assert new.pending_major == "Công nghệ thông tin"
+    assert client.post("/api/v1/auth/register/verify", json={"challenge_id": original_id, "otp": delivered[0][2]}).json["code"] == "OTP_INVALID"
+    invalid = client.post("/api/v1/auth/register/verify", json={"challenge_id": new_id, "otp": "999999" if delivered[-1][2] != "999999" else "888888"})
+    assert invalid.json["code"] == "OTP_INVALID"
+    with app.app_context():
+        assert User.query.count() == 0
+    overridden = client.post("/api/v1/auth/register/verify", json={"challenge_id": new_id, "otp": delivered[-1][2], "university": "Override"})
+    assert overridden.status_code == 422
+    created = client.post("/api/v1/auth/register/verify", json={"challenge_id": new_id, "otp": delivered[-1][2]})
+    assert created.status_code == 201
+    user = created.json["data"]["user"]
+    assert (user["university"], user["major"]) == ("Đại học Bách khoa", "Công nghệ thông tin")
+    assert client.post("/api/v1/auth/register/verify", json={"challenge_id": new_id, "otp": delivered[-1][2]}).json["code"] == "OTP_ALREADY_USED"
+    logged_in = client.post("/api/v1/auth/login", json={"email": "student@example.com", "password": payload["password"]})
+    assert logged_in.status_code == 200
+    assert logged_in.json["data"]["user"]["university"] == user["university"]
+    assert logged_in.json["data"]["user"]["major"] == user["major"]
+    access = {"Authorization": "Bearer " + logged_in.json["data"]["access_token"]}
+    me = client.get("/api/v1/auth/me", headers=access)
+    assert me.json["data"]["user"]["university"] == user["university"]
+    assert me.json["data"]["user"]["major"] == user["major"]
+    for response in (created, logged_in, me):
+        assert not ({"password_hash", "otp_digest", "pending_password_hash"} & set(response.json["data"]["user"]))
+
+
+def test_registration_optional_profile_validation(auth):
+    client, delivered, _, app = auth
+    base = {"full_name": "A User", "email": "optional@example.com", "password": "12345678"}
+    for field in ("university", "major"):
+        for value in (42, True, [], {}):
+            response = client.post("/api/v1/auth/register", json={**base, field: value})
+            assert response.status_code == 422
+            assert field in response.json["errors"]
+        response = client.post("/api/v1/auth/register", json={**base, field: "x" * 256})
+        assert response.status_code == 422
+    assert client.post("/api/v1/auth/register", json={**base, "password": "1234567"}).status_code == 422
+    assert client.post("/api/v1/auth/register", json={**base, "password": "x" * 129}).status_code == 422
+    sent = client.post("/api/v1/auth/register", json={**base, "university": "   ", "major": None})
+    assert sent.status_code == 202
+    with app.app_context():
+        challenge = db.session.get(OtpChallenge, sent.json["data"]["challenge_id"])
+        assert challenge.pending_university is None and challenge.pending_major is None
+    created = client.post("/api/v1/auth/register/verify", json={"challenge_id": sent.json["data"]["challenge_id"], "otp": delivered[-1][2]})
+    assert created.status_code == 201
+    assert created.json["data"]["user"]["university"] is None
+    assert created.json["data"]["user"]["major"] is None
+
+
+def test_password_recovery_resend_has_no_registration_profile(auth):
+    client, delivered, clock, app = auth
+    account(client, delivered)
+    forgot = client.post("/api/v1/auth/password/forgot", json={"email": "a@example.com"})
+    clock[0] += 61_000
+    resent = client.post("/api/v1/auth/otp/resend", json={"challenge_id": forgot.json["data"]["challenge_id"]})
+    assert resent.status_code == 202
+    with app.app_context():
+        challenge = db.session.get(OtpChallenge, resent.json["data"]["challenge_id"])
+        assert challenge.pending_full_name is None
+        assert challenge.pending_password_hash is None
+        assert challenge.pending_university is None
+        assert challenge.pending_major is None

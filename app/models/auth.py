@@ -20,6 +20,8 @@ class OtpChallenge(db.Model):
     otp_digest = db.Column(db.Text)
     pending_full_name = db.Column(db.Text)
     pending_password_hash = db.Column(db.Text)
+    pending_university = db.Column(db.Text)
+    pending_major = db.Column(db.Text)
     created_at = db.Column(db.BigInteger, nullable=False)
     expires_at = db.Column(db.BigInteger, nullable=False)
     failed_attempts = db.Column(db.Integer, nullable=False, default=0)

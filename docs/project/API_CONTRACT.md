@@ -4,13 +4,13 @@ Base path: `/api/v1`. JSON bodies require `Content-Type: application/json`. Each
 
 `user`: `id` string, `full_name` string, `email` string or null, `avatar_url` string or null, `university` string or null, `major` string or null, `auth_provider` string (`EMAIL` or `GUEST`), `created_at` integer Unix epoch **milliseconds**. No hash, verification time or revocation state is serialized.
 
-All `expires_in`, `refresh_expires_in`, `resend_after` and `Retry-After` values are integer **seconds**. Email identity: trim and lowercase; no Gmail plus/dot alias rewriting. Passwords: 15–128 Unicode characters, at most 1024 UTF-8 bytes, spaces allowed. OTP: JSON string of exactly six ASCII digits, including leading zero. Unknown request properties yield `VALIDATION_ERROR`.
+All `expires_in`, `refresh_expires_in`, `resend_after` and `Retry-After` values are integer **seconds**. Email identity: trim and lowercase; no Gmail plus/dot alias rewriting. Passwords: 8–128 Unicode characters, at most 1024 UTF-8 bytes, spaces allowed and never normalized. OTP: JSON string of exactly six ASCII digits, including leading zero. Unknown request properties yield `VALIDATION_ERROR`.
 
 ## Public routes
 
 | Method and route | Required JSON | Success | Data |
 | --- | --- | --- | --- |
-| POST `/auth/register` | `full_name`, `email`, `password` | 202 `OTP_SENT` | `challenge_id`, `expires_in`, `resend_after` |
+| POST `/auth/register` | `full_name`, `email`, `password`; optional `university`, `major` | 202 `OTP_SENT` | `challenge_id`, `expires_in`, `resend_after` |
 | POST `/auth/register/verify` | `challenge_id`, `otp` | 201 `REGISTER_SUCCESS` | `user` |
 | POST `/auth/otp/resend` | `challenge_id` | 202 `OTP_SENT` | new `challenge_id`, `expires_in`, `resend_after` |
 | POST `/auth/login` | `email`, `password` | 200 `LOGIN_SUCCESS` | `user`, `access_token`, `refresh_token`, `token_type`, `expires_in`, `refresh_expires_in` |
@@ -18,20 +18,22 @@ All `expires_in`, `refresh_expires_in`, `resend_after` and `Retry-After` values 
 | POST `/auth/password/verify` | `challenge_id`, `otp` | 200 `OTP_VERIFIED` | `reset_token`, `expires_in` |
 | POST `/auth/password/reset` | `reset_token`, `new_password` | 200 `PASSWORD_RESET_SUCCESS` | null |
 
+Registration request fields: `full_name` is a required nonblank string of at most 255 characters; `email` is a required valid email string, trimmed/lowercased and at most 320 characters; `password` is a required string of 8–128 characters and at most 1024 UTF-8 bytes. `university` and `major` are optional strings or `null`, each at most 255 characters after trimming. Missing, `null`, empty and whitespace-only values become `null`; Unicode including Vietnamese is accepted. Other types and unknown fields return 422 `VALIDATION_ERROR` with field-name arrays under `errors`.
+
 Example registration request and response:
 
 ```json
-{"full_name":"Example Student","email":"student@example.com","password":"a long example password"}
+{"full_name":"Nguyen Van A","email":"student@example.com","password":"Example123","university":"PTIT","major":"Information Technology"}
 ```
 ```json
 {"success":true,"code":"OTP_SENT","message":"Otp sent","data":{"challenge_id":"opaque-challenge","expires_in":300,"resend_after":60},"errors":null,"meta":null}
 ```
 
-Registration verify request: `{"challenge_id":"opaque-challenge","otp":"012345"}`. Response: `{"success":true,"code":"REGISTER_SUCCESS","message":"Register success","data":{"user":{"id":"uuid-text","full_name":"Example Student","email":"student@example.com","avatar_url":null,"university":null,"major":null,"auth_provider":"EMAIL","created_at":1700000000000}},"errors":null,"meta":null}`. No account or JWT exists before OTP verification; verification does not log in.
+Registration verify request: `{"challenge_id":"opaque-challenge","otp":"012345"}`. Response: `{"success":true,"code":"REGISTER_SUCCESS","message":"Register success","data":{"user":{"id":"uuid-text","full_name":"Nguyen Van A","email":"student@example.com","avatar_url":null,"university":"PTIT","major":"Information Technology","auth_provider":"EMAIL","created_at":1700000000000}},"errors":null,"meta":null}`. No account or JWT exists before OTP verification; verification does not log in. The server saves university and major in the initial OTP challenge and copies them to the user only after successful verification. Do not send registration fields in the verification request; extra fields produce 422 `VALIDATION_ERROR`.
 
-Resend request: `{"challenge_id":"opaque-challenge"}`. Response is the same `OTP_SENT` envelope as registration, with a **new** `challenge_id`. Replace the saved ID. The predecessor is unusable after successful delivery.
+Resend request: `{"challenge_id":"opaque-challenge"}`. Response is the same `OTP_SENT` envelope as registration, with a **new** `challenge_id`. Replace the saved ID. The predecessor is unusable after successful delivery. For registration, the new challenge retains email, full name, password hash, university and major; Android sends only the challenge ID. Password recovery resend remains separate and has no registration fields.
 
-Login request: `{"email":"student@example.com","password":"a long example password"}`. Response: `{"success":true,"code":"LOGIN_SUCCESS","message":"Login success","data":{"user":{"id":"uuid-text","full_name":"Example Student","email":"student@example.com","avatar_url":null,"university":null,"major":null,"auth_provider":"EMAIL","created_at":1700000000000},"access_token":"access-jwt","refresh_token":"refresh-jwt","token_type":"Bearer","expires_in":900,"refresh_expires_in":604800},"errors":null,"meta":null}`. Login failures for absent, guest, unsupported, unverified and wrong-password accounts share `INVALID_CREDENTIALS`.
+Login request: `{"email":"student@example.com","password":"Example123"}`. Response: `{"success":true,"code":"LOGIN_SUCCESS","message":"Login success","data":{"user":{"id":"uuid-text","full_name":"Nguyen Van A","email":"student@example.com","avatar_url":null,"university":"PTIT","major":"Information Technology","auth_provider":"EMAIL","created_at":1700000000000},"access_token":"access-jwt","refresh_token":"refresh-jwt","token_type":"Bearer","expires_in":900,"refresh_expires_in":604800},"errors":null,"meta":null}`. Login failures for absent, guest, unsupported, unverified and wrong-password accounts share `INVALID_CREDENTIALS`.
 
 Forgot request: `{"email":"student@example.com"}`. Response: `{"success":true,"code":"PASSWORD_RESET_REQUESTED","message":"Password recovery requested","data":{"challenge_id":"opaque-challenge","expires_in":300,"resend_after":60},"errors":null,"meta":null}`. The same status, keys and message are returned for nonexistent or ineligible email. No OTP is sent to those addresses.
 
@@ -49,7 +51,7 @@ Use `Authorization: Bearer <access_token>` for `GET /auth/me` and `POST /auth/lo
 | POST `/auth/logout` | 200 `LOGOUT_SUCCESS` | null |
 | GET `/auth/me` | 200 `SUCCESS` | `user` |
 
-Refresh response example: `{"success":true,"code":"TOKEN_REFRESHED","message":"Token refreshed","data":{"access_token":"new-access-jwt","refresh_token":"new-refresh-jwt","token_type":"Bearer","expires_in":900,"refresh_expires_in":604800},"errors":null,"meta":null}`. Save both new tokens atomically; reuse of the previous refresh token revokes the whole session family. Logout revokes that family, including outstanding access/refresh tokens. `/auth/me` response: `{"success":true,"code":"SUCCESS","message":"Success","data":{"user":{"id":"uuid-text","full_name":"Example Student","email":"student@example.com","avatar_url":null,"university":null,"major":null,"auth_provider":"EMAIL","created_at":1700000000000}},"errors":null,"meta":null}`. Logout response: `{"success":true,"code":"LOGOUT_SUCCESS","message":"Logout success","data":null,"errors":null,"meta":null}`.
+Refresh response example: `{"success":true,"code":"TOKEN_REFRESHED","message":"Token refreshed","data":{"access_token":"new-access-jwt","refresh_token":"new-refresh-jwt","token_type":"Bearer","expires_in":900,"refresh_expires_in":604800},"errors":null,"meta":null}`. Save both new tokens atomically; reuse of the previous refresh token revokes the whole session family. Logout revokes that family, including outstanding access/refresh tokens. `/auth/me` response: `{"success":true,"code":"SUCCESS","message":"Success","data":{"user":{"id":"uuid-text","full_name":"Nguyen Van A","email":"student@example.com","avatar_url":null,"university":"PTIT","major":"Information Technology","auth_provider":"EMAIL","created_at":1700000000000}},"errors":null,"meta":null}`. Logout response: `{"success":true,"code":"LOGOUT_SUCCESS","message":"Logout success","data":null,"errors":null,"meta":null}`.
 
 ## Errors and limits
 
@@ -70,7 +72,7 @@ Error example: `{"success":false,"code":"OTP_INVALID","message":"Otp invalid","d
 
 ## Android screen flow
 
-1. `RegisterActivity`: submit registration, save `challenge_id`, show OTP, verify, then open `LoginActivity`.
+1. `RegisterActivity`: submit full name, email, password, university and major in the initial registration request; save `challenge_id`, show OTP, verify using only challenge ID and OTP, then open `LoginActivity`.
 2. `LoginActivity`: submit credentials, securely save both JWTs, enter the authenticated main screen.
 3. `ForgotPasswordActivity`: submit email, show generic accepted result, verify OTP, hold reset token briefly, reset, then return to login.
 4. OTP screen: on resend use the new server challenge ID and `resend_after`; never generate or validate OTP locally.
@@ -81,6 +83,6 @@ Legacy `/users` still creates unauthenticated guest records using client `id` an
 Manual curl example (replace placeholders):
 
 ```sh
-curl -X POST http://localhost:5000/api/v1/auth/register -H "Content-Type: application/json" -d '{"full_name":"Example Student","email":"student@example.com","password":"a long example password"}'
+curl -X POST http://localhost:5000/api/v1/auth/register -H "Content-Type: application/json" -d '{"full_name":"Nguyen Van A","email":"student@example.com","password":"Example123","university":"PTIT","major":"Information Technology"}'
 curl -H "Authorization: Bearer ACCESS_JWT" http://localhost:5000/api/v1/auth/me
 ```

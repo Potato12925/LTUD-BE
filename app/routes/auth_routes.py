@@ -18,14 +18,22 @@ def register():
         schema:
           type: object
           required: [full_name, email, password]
+          additionalProperties: false
           properties:
-            full_name: {type: string}
-            email: {type: string, format: email}
-            password: {type: string, minLength: 8, maxLength: 128}
+            full_name: {type: string, minLength: 1, maxLength: 255, description: Nonblank name}
+            email: {type: string, format: email, maxLength: 320, description: Trimmed and lowercased}
+            password: {type: string, minLength: 8, maxLength: 128, description: At most 1024 UTF-8 bytes; unchanged by the server}
+            university: {type: string, maxLength: 255, x-nullable: true, description: Optional; surrounding whitespace trimmed; blank becomes null}
+            major: {type: string, maxLength: 255, x-nullable: true, description: Optional; surrounding whitespace trimmed; blank becomes null}
+          example: {full_name: "Nguyen Van A", email: "student@example.com", password: "Example123", university: "PTIT", major: "Information Technology"}
     responses:
-      202: {description: OTP_SENT, schema: {$ref: '#/definitions/Envelope'}}
+      202: {description: OTP_SENT; data contains challenge_id, expires_in and resend_after, schema: {$ref: '#/definitions/Envelope'}}
       409: {description: EMAIL_ALREADY_EXISTS, schema: {$ref: '#/definitions/Envelope'}}
-      422: {description: VALIDATION_ERROR, schema: {$ref: '#/definitions/Envelope'}}
+      422:
+        description: VALIDATION_ERROR; errors maps invalid field names to message arrays
+        schema: {$ref: '#/definitions/Envelope'}
+        examples:
+          application/json: {success: false, code: VALIDATION_ERROR, message: Request validation failed, data: null, errors: {university: [Not a valid string.]}, meta: null}
       429: {description: RATE_LIMITED, schema: {$ref: '#/definitions/Envelope'}}
       503: {description: EMAIL_SERVICE_UNAVAILABLE, schema: {$ref: '#/definitions/Envelope'}}
     """
@@ -34,7 +42,7 @@ def register():
 
 @auth_bp.post("/auth/register/verify")
 def register_verify():
-    """Verify registration code and create account.
+    """Verify registration code and create account with the saved optional profile fields.
     ---
     tags: [Auth]
     consumes: [application/json]
@@ -44,7 +52,7 @@ def register_verify():
         required: true
         schema: {$ref: '#/definitions/OtpVerification'}
     responses:
-      201: {description: REGISTER_SUCCESS, schema: {$ref: '#/definitions/Envelope'}}
+      201: {description: REGISTER_SUCCESS, schema: {$ref: '#/definitions/UserEnvelope'}}
       400: {description: OTP_INVALID or OTP_EXPIRED, schema: {$ref: '#/definitions/Envelope'}}
       429: {description: OTP_ATTEMPTS_EXCEEDED or RATE_LIMITED, schema: {$ref: '#/definitions/Envelope'}}
     """
@@ -53,7 +61,7 @@ def register_verify():
 
 @auth_bp.post("/auth/otp/resend")
 def resend():
-    """Resend an OTP; replace the previous challenge ID.
+    """Resend an OTP; replace the previous challenge ID and preserve registration profile fields.
     ---
     tags: [Auth]
     consumes: [application/json]
@@ -63,7 +71,7 @@ def resend():
         required: true
         schema: {$ref: '#/definitions/ChallengeRequest'}
     responses:
-      202: {description: OTP_SENT, schema: {$ref: '#/definitions/Envelope'}}
+      202: {description: OTP_SENT; new challenge_id with pending registration fields preserved, schema: {$ref: '#/definitions/Envelope'}}
       400: {description: OTP_INVALID or OTP_EXPIRED, schema: {$ref: '#/definitions/Envelope'}}
       429: {description: RATE_LIMITED, schema: {$ref: '#/definitions/Envelope'}}
     """
@@ -87,7 +95,7 @@ def login():
             email: {type: string, format: email}
             password: {type: string}
     responses:
-      200: {description: LOGIN_SUCCESS, schema: {$ref: '#/definitions/Envelope'}}
+      200: {description: LOGIN_SUCCESS, schema: {$ref: '#/definitions/LoginEnvelope'}}
       401: {description: INVALID_CREDENTIALS, schema: {$ref: '#/definitions/Envelope'}}
       429: {description: RATE_LIMITED, schema: {$ref: '#/definitions/Envelope'}}
     """
@@ -195,7 +203,7 @@ def me():
     tags: [Auth]
     security: [{Bearer: []}]
     responses:
-      200: {description: SUCCESS, schema: {$ref: '#/definitions/Envelope'}}
+      200: {description: SUCCESS, schema: {$ref: '#/definitions/UserEnvelope'}}
       401: {description: TOKEN_REVOKED or UNAUTHORIZED, schema: {$ref: '#/definitions/Envelope'}}
     """
     return AuthController.me()

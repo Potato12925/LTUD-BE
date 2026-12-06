@@ -12,6 +12,7 @@
 | user_id | TEXT | yes | FK to [users](users.md); null for registration/dummy |
 | otp_digest | TEXT | yes | Keyed HMAC; null for dummy |
 | pending_full_name, pending_password_hash | TEXT | yes | Registration only; hash cleared on use/failure |
+| pending_university, pending_major | TEXT | yes | Optional registration profile fields, copied to users on verification |
 | created_at, expires_at | BIGINT | no | expires_at > created_at |
 | failed_attempts | INTEGER | no | 0, nonnegative |
 | delivery_status | TEXT | no | PENDING, SENT, FAILED, DUMMY |
