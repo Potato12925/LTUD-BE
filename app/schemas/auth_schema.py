@@ -3,8 +3,8 @@ from marshmallow import RAISE, Schema, ValidationError, fields, validates
 
 
 def password_policy(value):
-    if not isinstance(value, str) or not 15 <= len(value) <= 128 or len(value.encode("utf-8")) > 1024:
-        raise ValidationError("Password must be 15-128 characters and at most 1024 UTF-8 bytes")
+    if not isinstance(value, str) or not 8 <= len(value) <= 128 or len(value.encode("utf-8")) > 1024:
+        raise ValidationError("Password must be 8-128 characters and at most 1024 UTF-8 bytes")
 
 
 class StrictSchema(Schema):

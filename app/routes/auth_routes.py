@@ -21,7 +21,7 @@ def register():
           properties:
             full_name: {type: string}
             email: {type: string, format: email}
-            password: {type: string, minLength: 15, maxLength: 128}
+            password: {type: string, minLength: 8, maxLength: 128}
     responses:
       202: {description: OTP_SENT, schema: {$ref: '#/definitions/Envelope'}}
       409: {description: EMAIL_ALREADY_EXISTS, schema: {$ref: '#/definitions/Envelope'}}
@@ -150,7 +150,7 @@ def reset():
           required: [reset_token, new_password]
           properties:
             reset_token: {type: string}
-            new_password: {type: string, minLength: 15, maxLength: 128}
+            new_password: {type: string, minLength: 8, maxLength: 128}
     responses:
       200: {description: PASSWORD_RESET_SUCCESS, schema: {$ref: '#/definitions/Envelope'}}
       400: {description: RESET_TOKEN_INVALID, schema: {$ref: '#/definitions/Envelope'}}
