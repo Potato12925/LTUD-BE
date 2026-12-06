@@ -38,10 +38,13 @@ def setting(name):
 def require_secrets():
     if current_app.config.get("TESTING"):
         return
+    invalid = []
     for key in ("SECRET_KEY", "JWT_SECRET_KEY", "OTP_HMAC_KEY"):
         value = str(current_app.config.get(key) or "")
         if len(value) < 32 or value.startswith(("REPLACE", "learngraph-")):
-            raise AuthError("SERVICE_UNAVAILABLE", 503, "Authentication is not configured")
+            invalid.append(key)
+    if invalid:
+        raise AuthError("SERVICE_UNAVAILABLE", 503, "Authentication is not configured")
 
 
 def otp_digest(challenge_id, purpose, otp):

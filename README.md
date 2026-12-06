@@ -59,7 +59,9 @@ LTUD-BE/
 │   ├── schemas/              # Validation and serialization
 │   ├── services/             # Business logic
 │   ├── utils/                # Shared utilities
-│   │   └── server_banner.py  # Startup information
+│   │   ├── logging_config.py # Shared console and request logging
+│   │   ├── server_banner.py  # Rich startup banner
+│   │   └── startup_logging.py # Startup configuration status
 │   ├── __init__.py           # Application factory
 │   └── extensions.py         # Flask extensions
 ├── docker/

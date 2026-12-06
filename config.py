@@ -5,6 +5,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Config:
+    LOG_LEVEL = os.getenv("LOG_LEVEL")
+    HOST = os.getenv("HOST", "127.0.0.1")
+    PORT = int(os.getenv("PORT", "5000"))
     SECRET_KEY = os.getenv("SECRET_KEY")
 
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")

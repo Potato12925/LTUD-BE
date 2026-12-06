@@ -4,13 +4,16 @@ from datetime import timedelta
 from config import Config
 from app.extensions import db, migrate, jwt, swagger
 from app.utils.response import error_response
+from app.utils.logging_config import configure_logging, register_request_logging
 
 
-def create_app(config_override=None):
+def create_app(config_override=None, log_startup=True):
     app = Flask(__name__)
     app.config.from_object(Config)
     if config_override:
         app.config.update(config_override)
+    configure_logging(app)
+    register_request_logging(app)
     app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(seconds=app.config["JWT_ACCESS_TOKEN_EXPIRES_SECONDS"])
     app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(seconds=app.config["JWT_REFRESH_TOKEN_EXPIRES_SECONDS"])
 
@@ -79,6 +82,13 @@ def create_app(config_override=None):
     app.register_blueprint(health_bp, url_prefix="/api/v1")
     app.register_blueprint(user_bp, url_prefix="/api/v1")
     app.register_blueprint(auth_bp, url_prefix="/api/v1")
+
+    from app.utils.startup_logging import log_startup_status
+    host = app.config.get("HOST", "127.0.0.1")
+    port = app.config.get("PORT", 5000)
+    swagger_path = app.config.get("SWAGGER", {}).get("specs_route", "/apidocs/")
+    if log_startup:
+        log_startup_status(app, f"http://{host}:{port}", f"http://{host}:{port}{swagger_path}")
 
     @app.cli.command("auth-cleanup")
     def auth_cleanup():

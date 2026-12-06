@@ -47,3 +47,13 @@ For cross-layer tasks, read all applicable documents. For persistence tasks, rea
 
 - For every new or modified API, follow `docs/api-rules.md`, including its **API Response Standards** and completion checklist.
 - Treat the six-field JSON envelope as the required API contract. Update existing endpoints only when they are in scope; do not refactor unrelated APIs as part of another task.
+
+## Logging requirements
+
+- Use the shared Python logging configuration in `app/utils/logging_config.py`; do not create module-specific handlers or formats.
+- Configure logging centrally through `create_app()`. API request outcomes are recorded by the shared request hooks; do not add duplicate per-route request logs.
+- Use the shared logger from routes, controllers, services, repositories and utilities for useful diagnostic events.
+- Never use `print()` for business debugging. Logs are terminal-only through `StreamHandler`; do not write logs to files or databases.
+- Never log passwords or hashes, OTPs, tokens, authorization headers, keys, SMTP passwords, database credentials, request/response bodies, or unmasked personal information.
+- Do not silently ignore exceptions. Log unexpected exceptions with the shared logger while returning safe API errors without stack traces or internal configuration.
+- Preserve the shared timestamp, level, module and request ID format; do not add custom logging formats or handlers.
