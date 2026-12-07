@@ -4,7 +4,7 @@
 
 - Physical table: `public.quiz_attempts`
 - Baseline: `docker/init/001_schema.sql`
-- ORM model: not supplied; inspect repository before implementation.
+- ORM model: `app/models/learning.py` (`QuizAttempt`).
 - Migration revision: not established.
 
 ## Purpose and invariants

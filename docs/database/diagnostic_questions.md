@@ -4,7 +4,7 @@
 
 - Physical table: `public.diagnostic_questions`
 - Baseline: `docker/init/001_schema.sql`
-- ORM model: not supplied; inspect repository before implementation.
+- ORM model: `app/models/learning.py` (`DiagnosticQuestion`).
 - Migration revision: not established.
 
 ## Purpose and invariants

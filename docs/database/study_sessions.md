@@ -4,7 +4,7 @@
 
 - Physical table: `public.study_sessions`
 - Baseline: `docker/init/001_schema.sql`
-- ORM model: not supplied; inspect repository before implementation.
+- ORM model: `app/models/learning.py` (`StudySession`).
 - Migration revision: not established.
 
 ## Purpose and invariants
