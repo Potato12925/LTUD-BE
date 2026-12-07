@@ -1,9 +1,91 @@
 from flask import Blueprint, request
+from flask_jwt_extended import jwt_required
 
 from app.controllers.user_controller import UserController
 from app.utils.response import error_response
 
 user_bp = Blueprint("users", __name__)
+
+
+@user_bp.route("/users/me", methods=["GET"])
+@jwt_required()
+def get_me():
+    """Get the authenticated user's profile.
+    ---
+    tags: [Users]
+    security: [{Bearer: []}]
+    produces: [application/json]
+    responses:
+      200:
+        description: Authenticated user profile
+        schema:
+          allOf:
+            - $ref: '#/definitions/Envelope'
+            - type: object
+              properties:
+                data:
+                  $ref: '#/definitions/SafeUser'
+      401: {description: Missing, invalid, expired, or revoked access JWT, schema: {$ref: '#/definitions/Envelope'}}
+    """
+    return UserController.get_me()
+
+
+@user_bp.route("/users/me", methods=["PUT"])
+@jwt_required()
+def update_me():
+    """Update writable profile fields for the authenticated user.
+    ---
+    tags: [Users]
+    security: [{Bearer: []}]
+    consumes: [application/json]
+    produces: [application/json]
+    parameters:
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          additionalProperties: false
+          properties:
+            full_name: {type: string, minLength: 1, maxLength: 255, description: Nonblank display name}
+            avatar_url: {type: string, maxLength: 2048, x-nullable: true, description: Optional http/https avatar URL; blank becomes null}
+            university: {type: string, maxLength: 255, x-nullable: true, description: Optional university name; blank becomes null}
+            major: {type: string, maxLength: 255, x-nullable: true, description: Optional major; blank becomes null}
+          example:
+            full_name: "Nguyen Van A"
+            avatar_url: "https://example.com/avatar.png"
+            university: "PTIT"
+            major: "Information Technology"
+    responses:
+      200:
+        description: Updated user profile
+        schema:
+          allOf:
+            - $ref: '#/definitions/Envelope'
+            - type: object
+              properties:
+                data:
+                  $ref: '#/definitions/SafeUser'
+      400: {description: Malformed or non-JSON request, schema: {$ref: '#/definitions/Envelope'}}
+      401: {description: Missing, invalid, expired, or revoked access JWT, schema: {$ref: '#/definitions/Envelope'}}
+      422: {description: Validation error or unknown/read-only fields supplied, schema: {$ref: '#/definitions/Envelope'}}
+    """
+    if not request.is_json:
+        return error_response(
+            "JSON content type required",
+            "INVALID_REQUEST",
+            400,
+            headers={"Cache-Control": "no-store"},
+        )
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return error_response(
+            "A JSON object is required",
+            "INVALID_REQUEST",
+            400,
+            headers={"Cache-Control": "no-store"},
+        )
+    return UserController.update_me(payload)
 
 
 @user_bp.route("/users", methods=["GET"])
