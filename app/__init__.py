@@ -26,6 +26,7 @@ def create_app(config_override=None, log_startup=True):
     from app.routes.health_routes import health_bp
     from app.routes.user_routes import user_bp
     from app.routes.auth_routes import auth_bp
+    from app.routes.subject_routes import subject_bp
     from app.models.auth import AuthSession
     from app.models.user import User
     from flask_jwt_extended import get_jwt_identity
@@ -82,6 +83,7 @@ def create_app(config_override=None, log_startup=True):
     app.register_blueprint(health_bp, url_prefix="/api/v1")
     app.register_blueprint(user_bp, url_prefix="/api/v1")
     app.register_blueprint(auth_bp, url_prefix="/api/v1")
+    app.register_blueprint(subject_bp, url_prefix="/api/v1")
 
     from app.utils.startup_logging import log_startup_status
     host = app.config.get("HOST", "127.0.0.1")
