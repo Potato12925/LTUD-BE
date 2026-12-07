@@ -239,6 +239,17 @@ Chạy automated tests và liệt kê routes:
 .\.venv\Scripts\python.exe -m flask --app run:app routes
 ```
 
+### Khởi chạy với Conda (`ltud-be-dev`)
+
+Tạo và kích hoạt môi trường Conda tái lập từ `environment.yml`:
+
+```powershell
+conda env create -f environment.yml
+conda activate ltud-be-dev
+python -m pytest -v
+python -m flask --app run:app routes
+```
+
 Health API kiểm tra trạng thái Flask; không mặc định coi HTTP 200 là bằng chứng kết nối database thành công.
 
 ## 11. Dừng hệ thống và xử lý lỗi

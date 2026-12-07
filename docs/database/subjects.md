@@ -4,7 +4,7 @@
 
 - Physical table: `public.subjects`
 - Baseline: `docker/init/001_schema.sql`
-- ORM model: not supplied; inspect repository before implementation.
+- ORM model: `app/models/learning.py` (`Subject`).
 - Migration revision: not established.
 
 ## Purpose and invariants
@@ -42,6 +42,7 @@ CREATE TABLE subjects (
 | [concept_nodes](concept_nodes.md) | `subject_id` | `id` | N:1 | CASCADE | NO ACTION |
 | [concept_edges](concept_edges.md) | `subject_id` | `id` | N:1 | CASCADE | NO ACTION |
 | [study_sessions](study_sessions.md) | `subject_id` | `id` | N:1 | CASCADE | NO ACTION |
+| [flashcards](flashcards.md) | `subject_id` | `id` | N:1 | CASCADE | NO ACTION |
 
 ## Indexes
 
