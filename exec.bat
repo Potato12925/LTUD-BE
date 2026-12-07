@@ -20,7 +20,7 @@ if not exist "run.py" goto :setup_required
 docker compose version >nul 2>&1 || goto :docker_error
 docker info >nul 2>&1 || goto :docker_error
 
-echo Starting PostgreSQL and pgAdmin...
+echo Starting PostgreSQL, pgAdmin, and Redis...
 docker compose config --quiet || goto :fail
 docker compose up -d --no-build --pull never --wait --wait-timeout 120 || goto :fail
 docker compose ps || goto :fail
