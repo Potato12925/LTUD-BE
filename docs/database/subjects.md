@@ -4,7 +4,7 @@
 
 - Physical table: `public.subjects`
 - Baseline: `docker/init/001_schema.sql`
-- ORM model: not supplied; inspect repository before implementation.
+- ORM model: `app/models/subject.py` (`Subject`)
 - Migration revision: not established.
 
 ## Purpose and invariants

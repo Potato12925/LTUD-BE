@@ -34,6 +34,11 @@ class Config:
     SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "LearnGraph")
     SMTP_TIMEOUT_SECONDS = int(os.getenv("SMTP_TIMEOUT_SECONDS", "10"))
 
+    AI_SERVICE_URL = os.getenv("AI_SERVICE_URL", "http://127.0.0.1:5001").rstrip("/")
+    AI_INTERNAL_API_KEY = os.getenv("AI_INTERNAL_API_KEY", "")
+    AI_SERVICE_TIMEOUT_SECONDS = int(os.getenv("AI_SERVICE_TIMEOUT_SECONDS", "90"))
+    AI_PDF_TIMEOUT_SECONDS = int(os.getenv("AI_PDF_TIMEOUT_SECONDS", "180"))
+
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL",
         "sqlite:///app.db"
