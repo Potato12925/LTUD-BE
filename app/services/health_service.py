@@ -4,6 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
+from app.services.redis_service import RedisService
 
 
 class HealthService:
@@ -31,3 +32,7 @@ class HealthService:
             )
 
             return False
+
+    @staticmethod
+    def check_redis_connection():
+        return RedisService.ping()

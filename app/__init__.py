@@ -2,7 +2,7 @@ from flask import Flask
 from datetime import timedelta
 
 from config import Config
-from app.extensions import db, migrate, jwt, swagger
+from app.extensions import db, migrate, jwt, swagger, redis_client
 from app.utils.response import error_response
 from app.utils.logging_config import configure_logging, register_request_logging
 
@@ -20,6 +20,7 @@ def create_app(config_override=None, log_startup=True):
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
+    redis_client.init_app(app)
     swagger.init_app(app)
 
     from app import models

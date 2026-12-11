@@ -1,11 +1,57 @@
+from flask import current_app
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_jwt_extended import JWTManager
 from flasgger import Swagger
+from redis import Redis
+
+
+class RedisExtension:
+    """Flask extension managing a lazily connected Redis client per app instance."""
+
+    def init_app(self, app):
+        custom_client = app.config.get("REDIS_CLIENT")
+        if custom_client is not None:
+            app.extensions["redis"] = custom_client
+            return custom_client
+
+        socket_timeout = float(app.config.get("REDIS_SOCKET_TIMEOUT_SECONDS", 5))
+        socket_connect_timeout = float(app.config.get("REDIS_SOCKET_CONNECT_TIMEOUT_SECONDS", 5))
+        redis_url = str(app.config.get("REDIS_URL") or "").strip()
+
+        if redis_url:
+            client = Redis.from_url(
+                redis_url,
+                decode_responses=True,
+                socket_timeout=socket_timeout,
+                socket_connect_timeout=socket_connect_timeout,
+            )
+        else:
+            client = Redis(
+                host=str(app.config.get("REDIS_HOST", "127.0.0.1")).strip() or "127.0.0.1",
+                port=int(app.config.get("REDIS_PORT", 6379)),
+                db=int(app.config.get("REDIS_DB", 0)),
+                password=app.config.get("REDIS_PASSWORD") or None,
+                decode_responses=True,
+                socket_timeout=socket_timeout,
+                socket_connect_timeout=socket_connect_timeout,
+            )
+
+        app.extensions["redis"] = client
+        return client
+
+    @property
+    def client(self):
+        client = current_app.extensions.get("redis")
+        if client is None:
+            raise RuntimeError("Redis extension is not initialized for this Flask application.")
+        return client
+
 
 db = SQLAlchemy()
 migrate = Migrate()
 jwt = JWTManager()
+redis_client = RedisExtension()
 swagger = Swagger(template={
     "securityDefinitions": {"Bearer": {"type": "apiKey", "name": "Authorization", "in": "header", "description": "Bearer <JWT>"}},
     "definitions": {
