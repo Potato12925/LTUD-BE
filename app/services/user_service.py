@@ -45,6 +45,23 @@ class UserService:
         return UserService._save(user, "Email already exists", "EMAIL_ALREADY_EXISTS")
 
     @staticmethod
+    def get_me(actor_id: str) -> User:
+        """Fetch the authenticated, verified EMAIL user profile."""
+        user = UserRepository.get(actor_id)
+        if user is None or user.auth_provider != "EMAIL" or not user.email_verified_at:
+            raise UserServiceError("Token revoked", "TOKEN_REVOKED", 401)
+        return user
+
+    @staticmethod
+    def update_me(actor_id: str, values: dict) -> User:
+        """Update writable profile fields for the authenticated user."""
+        user = UserService.get_me(actor_id)
+        for key in ("full_name", "avatar_url", "university", "major"):
+            if key in values:
+                setattr(user, key, values[key])
+        return UserService._save(user, "Email already exists", "EMAIL_ALREADY_EXISTS")
+
+    @staticmethod
     def update(user_id: str, values: dict, actor_id: str | None = None):
         user = UserService.get(user_id, actor_id)
         for key in ("full_name", "avatar_url", "university", "major"):

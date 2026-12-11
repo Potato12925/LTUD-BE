@@ -23,6 +23,7 @@
 - [diagnostic_questions](diagnostic_questions.md)
 - [quiz_attempts](quiz_attempts.md)
 - [study_sessions](study_sessions.md)
+- [flashcards](flashcards.md)
 
 ## Template
 

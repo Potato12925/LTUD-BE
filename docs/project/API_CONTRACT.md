@@ -43,15 +43,17 @@ Reset request: `{"reset_token":"opaque-reset-token","new_password":"another long
 
 ## Protected routes and token handling
 
-Use `Authorization: Bearer <access_token>` for `GET /auth/me` and `POST /auth/logout`. Use `Authorization: Bearer <refresh_token>` **only** for `POST /auth/refresh`.
+Use `Authorization: Bearer <access_token>` for `GET /auth/me`, `POST /auth/logout`, `GET /users/me`, and `PUT /users/me`. Use `Authorization: Bearer <refresh_token>` **only** for `POST /auth/refresh`.
 
 | Method and route | Success | Data |
 | --- | --- | --- |
 | POST `/auth/refresh` | 200 `TOKEN_REFRESHED` | New `access_token`, `refresh_token`, `token_type: "Bearer"`, `expires_in`, `refresh_expires_in` |
 | POST `/auth/logout` | 200 `LOGOUT_SUCCESS` | null |
 | GET `/auth/me` | 200 `SUCCESS` | `user` |
+| GET `/users/me` | 200 `SUCCESS` | Safe `user` object (`id`, `full_name`, `email`, `avatar_url`, `university`, `major`, `auth_provider`, `created_at`) |
+| PUT `/users/me` | 200 `SUCCESS` | Updated safe `user` object (`full_name`, `avatar_url`, `university`, `major` writable) |
 
-Refresh response example: `{"success":true,"code":"TOKEN_REFRESHED","message":"Token refreshed","data":{"access_token":"new-access-jwt","refresh_token":"new-refresh-jwt","token_type":"Bearer","expires_in":900,"refresh_expires_in":604800},"errors":null,"meta":null}`. Save both new tokens atomically; reuse of the previous refresh token revokes the whole session family. Logout revokes that family, including outstanding access/refresh tokens. `/auth/me` response: `{"success":true,"code":"SUCCESS","message":"Success","data":{"user":{"id":"uuid-text","full_name":"Nguyen Van A","email":"student@example.com","avatar_url":null,"university":"PTIT","major":"Information Technology","auth_provider":"EMAIL","created_at":1700000000000}},"errors":null,"meta":null}`. Logout response: `{"success":true,"code":"LOGOUT_SUCCESS","message":"Logout success","data":null,"errors":null,"meta":null}`.
+Refresh response example: `{"success":true,"code":"TOKEN_REFRESHED","message":"Token refreshed","data":{"access_token":"new-access-jwt","refresh_token":"new-refresh-jwt","token_type":"Bearer","expires_in":900,"refresh_expires_in":604800},"errors":null,"meta":null}`. Save both new tokens atomically; reuse of the previous refresh token revokes the whole session family. Logout revokes that family, including outstanding access/refresh tokens. `/auth/me` response: `{"success":true,"code":"SUCCESS","message":"Success","data":{"user":{"id":"uuid-text","full_name":"Nguyen Van A","email":"student@example.com","avatar_url":null,"university":"PTIT","major":"Information Technology","auth_provider":"EMAIL","created_at":1700000000000}},"errors":null,"meta":null}`. `/users/me` `GET`/`PUT` response returns the safe user object directly in `data`: `{"success":true,"code":"SUCCESS","message":"Request successful","data":{"id":"uuid-text","full_name":"Nguyen Van A","email":"student@example.com","avatar_url":null,"university":"PTIT","major":"Information Technology","auth_provider":"EMAIL","created_at":1700000000000},"errors":null,"meta":null}`. `PUT /users/me` accepts `full_name` (nonblank, 1–255 chars), `avatar_url` (nullable `http`/`https` URL, max 2048 chars), `university` (nullable, max 255 chars), and `major` (nullable, max 255 chars); at least one writable field is required and unknown/read-only fields (`email`, `id`, `auth_provider`, `created_at`) return 422 `VALIDATION_ERROR`. Logout response: `{"success":true,"code":"LOGOUT_SUCCESS","message":"Logout success","data":null,"errors":null,"meta":null}`.
 
 ## Errors and limits
 

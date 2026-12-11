@@ -122,3 +122,78 @@ def check_database_connection():
             meta: null
     """
     return HealthController.check_database_connection()
+
+
+@health_bp.route("/health/redis", methods=["GET"])
+def check_redis_connection():
+    """
+    Check Redis connectivity
+    ---
+    tags:
+      - Health
+    summary: Check Redis connection
+    description: Executes a lightweight PING command to verify Redis connectivity.
+    produces:
+      - application/json
+    responses:
+      200:
+        description: Redis connection is successful
+        schema:
+          type: object
+          properties:
+            success:
+              type: boolean
+            code:
+              type: string
+            message:
+              type: string
+            data:
+              type: object
+              properties:
+                connected:
+                  type: boolean
+            errors:
+              type: object
+              x-nullable: true
+            meta:
+              type: object
+              x-nullable: true
+        examples:
+          application/json:
+            success: true
+            code: SUCCESS
+            message: Redis connection is successful
+            data:
+              connected: true
+            errors: null
+            meta: null
+      503:
+        description: Redis is unavailable
+        schema:
+          type: object
+          properties:
+            success:
+              type: boolean
+            code:
+              type: string
+            message:
+              type: string
+            data:
+              type: object
+              x-nullable: true
+            errors:
+              type: object
+              x-nullable: true
+            meta:
+              type: object
+              x-nullable: true
+        examples:
+          application/json:
+            success: false
+            code: REDIS_UNAVAILABLE
+            message: Redis connection is unavailable
+            data: null
+            errors: null
+            meta: null
+    """
+    return HealthController.check_redis_connection()

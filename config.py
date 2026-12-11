@@ -41,6 +41,17 @@ class Config:
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    REDIS_URL = os.getenv("REDIS_URL", "").strip()
+    REDIS_HOST = os.getenv("REDIS_HOST", "127.0.0.1").strip() or "127.0.0.1"
+    REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+    REDIS_DB = int(os.getenv("REDIS_DB", "0"))
+    REDIS_PASSWORD = os.getenv("REDIS_PASSWORD") or None
+    REDIS_KEY_PREFIX = os.getenv("REDIS_KEY_PREFIX", "learngraph").strip() or "learngraph"
+    REDIS_DEFAULT_TTL_SECONDS = int(os.getenv("REDIS_DEFAULT_TTL_SECONDS", "300"))
+    REDIS_SESSION_TTL_SECONDS = int(os.getenv("REDIS_SESSION_TTL_SECONDS", "604800"))
+    REDIS_SOCKET_TIMEOUT_SECONDS = float(os.getenv("REDIS_SOCKET_TIMEOUT_SECONDS", "5"))
+    REDIS_SOCKET_CONNECT_TIMEOUT_SECONDS = float(os.getenv("REDIS_SOCKET_CONNECT_TIMEOUT_SECONDS", "5"))
+
     SWAGGER = {
         "title": "Mobile Application API",
         "description": "Backend API using Python and Flask",

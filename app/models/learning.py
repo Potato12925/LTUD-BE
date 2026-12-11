@@ -64,8 +64,6 @@ class ConceptNode(db.Model):
     last_reviewed_at = db.Column(db.BigInteger, nullable=True)
     next_review_at = db.Column(db.BigInteger, nullable=True)
     created_at = db.Column(db.BigInteger, nullable=False)
-
-
 class DiagnosticQuestion(db.Model):
     __tablename__ = "diagnostic_questions"
     __table_args__ = (

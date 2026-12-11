@@ -8,6 +8,7 @@ from app.models.learning import (
     QuizAttempt,
     StudySession,
 )
+from app.models.flashcard import Flashcard
 
 __all__ = [
     "User",
@@ -18,6 +19,7 @@ __all__ = [
     "Subject",
     "DocumentScan",
     "ConceptNode",
+    "Flashcard",
     "DiagnosticQuestion",
     "QuizAttempt",
     "StudySession",

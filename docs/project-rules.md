@@ -5,7 +5,7 @@
 - Backend: Python and Flask; entry point: `run.py`.
 - Application factory: `app/__init__.py` (`create_app`).
 - Configuration: `config.py`, environment variables loaded via python-dotenv.
-- Shared extensions: `app/extensions.py` (SQLAlchemy, Migrate, JWTManager, Swagger).
+- Shared extensions: `app/extensions.py` (SQLAlchemy, Migrate, JWTManager, RedisExtension, Swagger).
 - API documentation: Flasgger, Swagger UI at `/apidocs/` by default.
 - API prefix: `/api/v1`; baseline endpoint: `GET /api/v1/health`.
 - Persistence stack: Flask-SQLAlchemy, Flask-Migrate, Psycopg 3 for PostgreSQL 17; SQLite is Android-local only.

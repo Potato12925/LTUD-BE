@@ -2,7 +2,7 @@ from flask import Flask
 from datetime import timedelta
 
 from config import Config
-from app.extensions import db, migrate, jwt, swagger
+from app.extensions import db, migrate, jwt, swagger, redis_client
 from app.utils.response import error_response
 from app.utils.logging_config import configure_logging, register_request_logging
 
@@ -20,12 +20,15 @@ def create_app(config_override=None, log_startup=True):
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
+    redis_client.init_app(app)
     swagger.init_app(app)
 
     from app import models
     from app.routes.health_routes import health_bp
     from app.routes.user_routes import user_bp
     from app.routes.auth_routes import auth_bp
+    from app.routes.subject_routes import subject_bp
+    from app.routes.flashcard_routes import flashcard_bp
     from app.routes.analytics_routes import analytics_bp
     from app.models.auth import AuthSession
     from app.models.user import User
@@ -83,6 +86,8 @@ def create_app(config_override=None, log_startup=True):
     app.register_blueprint(health_bp, url_prefix="/api/v1")
     app.register_blueprint(user_bp, url_prefix="/api/v1")
     app.register_blueprint(auth_bp, url_prefix="/api/v1")
+    app.register_blueprint(subject_bp, url_prefix="/api/v1")
+    app.register_blueprint(flashcard_bp, url_prefix="/api/v1")
     app.register_blueprint(analytics_bp, url_prefix="/api/v1")
 
     from app.utils.startup_logging import log_startup_status
