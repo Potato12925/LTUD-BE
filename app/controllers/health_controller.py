@@ -34,3 +34,23 @@ class HealthController:
             code="DATABASE_UNAVAILABLE",
             status_code=503
         )
+
+    @staticmethod
+    def check_redis_connection():
+        connected = HealthService.check_redis_connection()
+
+        if connected:
+            return success_response(
+                data={
+                    "connected": True
+                },
+                message="Redis connection is successful",
+                code="SUCCESS",
+                status_code=200
+            )
+
+        return error_response(
+            message="Redis connection is unavailable",
+            code="REDIS_UNAVAILABLE",
+            status_code=503
+        )

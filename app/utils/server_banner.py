@@ -58,6 +58,9 @@ def show_server_banner(app, host, port, debug):
     postgres_db = os.getenv("POSTGRES_DB", "learngraph_db")
 
     pgadmin_port = os.getenv("PGADMIN_PORT", "5050")
+    redis_host = app.config.get("REDIS_HOST", "127.0.0.1")
+    redis_port = app.config.get("REDIS_PORT", 6379)
+    redis_db = app.config.get("REDIS_DB", 0)
 
     swagger_path = app.config.get(
         "SWAGGER",
@@ -129,6 +132,19 @@ def show_server_banner(app, host, port, debug):
                     "pgAdmin GUI",
                     f"http://127.0.0.1:{pgadmin_port}"
                 ),
+            ]
+        )
+    )
+
+    # Redis service
+    console.print(
+        create_table(
+            "CACHE & SESSION SERVICES",
+            [
+                ("Engine", "Redis"),
+                ("Host", redis_host),
+                ("Port", redis_port),
+                ("DB", redis_db),
             ]
         )
     )
