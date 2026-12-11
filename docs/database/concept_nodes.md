@@ -52,6 +52,7 @@ CREATE TABLE concept_nodes (
 | [diagnostic_questions](diagnostic_questions.md) | `node_id` | `id` | N:1 | CASCADE | NO ACTION |
 | [quiz_attempts](quiz_attempts.md) | `node_id` | `id` | N:1 | CASCADE | NO ACTION |
 | [quiz_attempts](quiz_attempts.md) | `root_cause_node_id` | `id` | N:1 (optional) | SET NULL | NO ACTION |
+| [flashcards](flashcards.md) | `node_id` | `id` | N:1 (optional) | SET NULL | NO ACTION |
 
 ## Indexes
 

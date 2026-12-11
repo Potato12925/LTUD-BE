@@ -41,6 +41,7 @@ None.
 | [otp_challenges](otp_challenges.md) | `user_id` | `id` | optional N:1 | CASCADE | NO ACTION |
 | [password_reset_grants](password_reset_grants.md) | `user_id` | `id` | N:1 | CASCADE | NO ACTION |
 | [auth_sessions](auth_sessions.md) | `user_id` | `id` | N:1 | CASCADE | NO ACTION |
+| [flashcards](flashcards.md) | `user_id` | `id` | N:1 | CASCADE | NO ACTION |
 
 ## Indexes
 
