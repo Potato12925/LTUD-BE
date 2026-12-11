@@ -4,7 +4,7 @@
 
 - Physical table: `public.document_scans`
 - Baseline: `docker/init/001_schema.sql`
-- ORM model: not supplied; inspect repository before implementation.
+- ORM model: `app/models/learning.py` (`DocumentScan`).
 - Migration revision: not established.
 
 ## Purpose and invariants
