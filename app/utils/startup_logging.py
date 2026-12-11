@@ -1,7 +1,8 @@
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from redis.exceptions import RedisError
 
-from app.extensions import db
+from app.extensions import db, redis_client
 
 
 AUTH_SECRET_KEYS = ("SECRET_KEY", "JWT_SECRET_KEY", "OTP_HMAC_KEY")
@@ -28,6 +29,13 @@ def log_startup_status(app, backend_url, swagger_url):
         except SQLAlchemyError:
             db.session.rollback()
             logger.exception("Database connection: unavailable")
+
+        if not app.config.get("TESTING"):
+            try:
+                redis_client.client.ping()
+                logger.info("Redis connection: connected")
+            except (RedisError, RuntimeError):
+                logger.warning("Redis connection: unavailable")
 
     invalid = invalid_auth_settings(app.config)
     logger.info("JWT configuration: %s", "invalid" if invalid else "configured")

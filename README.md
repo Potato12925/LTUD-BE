@@ -22,6 +22,7 @@ LearnGraph AI hỗ trợ sinh viên hệ thống hóa kiến thức từ slide b
 | Backend | Python, Flask |
 | API documentation & testing | Flasgger, Swagger UI |
 | Database | PostgreSQL 17 |
+| Cache & session store | Redis 7 (`redis:7-alpine`) |
 | Database GUI | pgAdmin 4 |
 | ORM & database driver | SQLAlchemy, Psycopg 3 |
 | Migration | Flask-Migrate / Alembic |
@@ -38,14 +39,16 @@ flowchart LR
     A[Android App] <-->|REST API / JSON| B[Flask Backend]
     S[Swagger UI] <-->|HTTP| B
     B <-->|SQLAlchemy / Psycopg| P[(PostgreSQL)]
+    B <-->|redis-py| R[(Redis)]
     G[pgAdmin] <-->|SQL| P
     subgraph Docker Compose
         P
         G
+        R
     end
 ```
 
-Flask chạy trực tiếp trên máy phát triển trong môi trường `.venv`. PostgreSQL và pgAdmin chạy trong Docker. Android giao tiếp với Backend qua HTTP, không kết nối trực tiếp với PostgreSQL. SQLite trên Android có thể phục vụ lưu trữ offline-first; đồng bộ dữ liệu với Backend cần được triển khai riêng.
+Flask chạy trực tiếp trên máy phát triển trong môi trường `.venv` hoặc Conda (`ltud-be-dev`). PostgreSQL, pgAdmin và Redis chạy trong Docker. Android giao tiếp với Backend qua HTTP, không kết nối trực tiếp với PostgreSQL hay Redis. SQLite trên Android có thể phục vụ lưu trữ offline-first; đồng bộ dữ liệu với Backend cần được triển khai riêng.
 
 ## 4. Cấu trúc thư mục
 
@@ -149,8 +152,10 @@ Khi `requirements.txt` hoặc cấu hình Docker thay đổi, chạy lại `star
 | Swagger UI | http://localhost:5000/apidocs/ |
 | Swagger JSON | http://localhost:5000/apispec_1.json |
 | Health API | http://localhost:5000/api/v1/health |
+| Redis Health API | http://localhost:5000/api/v1/health/redis |
 | pgAdmin | http://localhost:5050/ |
 | PostgreSQL (host) | `127.0.0.1:5432` |
+| Redis (host) | `127.0.0.1:6379` |
 | Android Emulator (API base URL) | `http://10.0.2.2:5000/api/v1/` |
 
 Các địa chỉ trên sử dụng cổng mặc định trong `.env`. Base URL Flask không nhất thiết có route `/`; sử dụng Health API hoặc Swagger để kiểm tra. Với điện thoại thật, sử dụng IP LAN của máy chạy Flask, cùng mạng và cấu hình firewall phù hợp. HTTP và debug chỉ dành cho development.
@@ -166,6 +171,8 @@ Các địa chỉ trên sử dụng cổng mặc định trong `.env`. Base URL 
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | PostgreSQL |
 | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD`, `PGADMIN_PORT` | pgAdmin |
 | `DATABASE_URL` | SQLAlchemy connection string |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB`, `REDIS_PASSWORD`, `REDIS_URL` | Kết nối Redis (`127.0.0.1:6379` khi Flask chạy trên host; dùng service name `redis` nếu Flask chạy trong Docker) |
+| `REDIS_KEY_PREFIX`, `REDIS_DEFAULT_TTL_SECONDS`, `REDIS_SESSION_TTL_SECONDS`, `REDIS_SOCKET_TIMEOUT_SECONDS`, `REDIS_SOCKET_CONNECT_TIMEOUT_SECONDS` | Prefix key, TTL mặc định và socket timeout cho Redis |
 
 `DATABASE_URL` sử dụng dạng `postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/DB_NAME` khi Flask chạy trên máy host. Cập nhật URL tương ứng khi đổi tài khoản hoặc cổng.
 
@@ -239,13 +246,26 @@ Chạy automated tests và liệt kê routes:
 .\.venv\Scripts\python.exe -m flask --app run:app routes
 ```
 
-### Khởi chạy với Conda (`ltud-be-dev`)
+### Khởi chạy với Conda (`ltud-be-dev`) và kiểm tra Redis trên Docker Desktop
 
 Tạo và kích hoạt môi trường Conda tái lập từ `environment.yml`:
 
 ```powershell
 conda env create -f environment.yml
 conda activate ltud-be-dev
+```
+
+Khởi động riêng Redis qua Docker Desktop và kiểm tra kết nối:
+
+```powershell
+docker compose up -d redis --wait
+docker compose exec -T redis redis-cli ping
+```
+
+Chạy tests (kèm kiểm tra Redis thật trên DB test `15`):
+
+```powershell
+$env:TEST_REDIS_URL = "redis://127.0.0.1:6379/15"
 python -m pytest -v
 python -m flask --app run:app routes
 ```
