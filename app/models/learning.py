@@ -1,6 +1,9 @@
+from sqlalchemy.dialects.postgresql import JSONB
+
 from app.extensions import db
 
 BIGINT_ID = db.BigInteger().with_variant(db.Integer, "sqlite")
+JSON_VARIANT = JSONB().with_variant(db.JSON(), "sqlite")
 
 
 class Subject(db.Model):
@@ -61,3 +64,48 @@ class ConceptNode(db.Model):
     last_reviewed_at = db.Column(db.BigInteger, nullable=True)
     next_review_at = db.Column(db.BigInteger, nullable=True)
     created_at = db.Column(db.BigInteger, nullable=False)
+class DiagnosticQuestion(db.Model):
+    __tablename__ = "diagnostic_questions"
+    __table_args__ = (
+        db.CheckConstraint("question_type IN ('MCQ', 'SOCRATIC_OPEN')", name="diagnostic_questions_type_check"),
+        db.CheckConstraint("difficulty BETWEEN 1 AND 3", name="diagnostic_questions_difficulty_check"),
+        db.Index("idx_questions_node", "node_id"),
+    )
+
+    id = db.Column(BIGINT_ID, primary_key=True, autoincrement=True)
+    node_id = db.Column(BIGINT_ID, db.ForeignKey("concept_nodes.id", ondelete="CASCADE"), nullable=False)
+    question_text = db.Column(db.Text, nullable=False)
+    question_type = db.Column(db.Text, nullable=False, default="MCQ", server_default="MCQ")
+    options_json = db.Column(JSON_VARIANT, nullable=True)
+    correct_answer = db.Column(db.Text, nullable=False)
+    explanation = db.Column(db.Text, nullable=False)
+    difficulty = db.Column(db.Integer, nullable=False, default=1, server_default="1")
+
+
+class QuizAttempt(db.Model):
+    __tablename__ = "quiz_attempts"
+    __table_args__ = (
+        db.Index("idx_attempts_node_time", "node_id", db.desc("timestamp")),
+    )
+
+    id = db.Column(BIGINT_ID, primary_key=True, autoincrement=True)
+    node_id = db.Column(BIGINT_ID, db.ForeignKey("concept_nodes.id", ondelete="CASCADE"), nullable=False)
+    question_id = db.Column(BIGINT_ID, db.ForeignKey("diagnostic_questions.id", ondelete="CASCADE"), nullable=False)
+    user_answer = db.Column(db.Text, nullable=False)
+    is_correct = db.Column(db.Boolean, nullable=False)
+    ai_feedback = db.Column(db.Text, nullable=True)
+    root_cause_node_id = db.Column(BIGINT_ID, db.ForeignKey("concept_nodes.id", ondelete="SET NULL"), nullable=True)
+    timestamp = db.Column(db.BigInteger, nullable=False)
+
+
+class StudySession(db.Model):
+    __tablename__ = "study_sessions"
+
+    id = db.Column(BIGINT_ID, primary_key=True, autoincrement=True)
+    subject_id = db.Column(BIGINT_ID, db.ForeignKey("subjects.id", ondelete="CASCADE"), nullable=False)
+    target_node_ids_json = db.Column(JSON_VARIANT, nullable=False)
+    duration_minutes = db.Column(db.Integer, nullable=False, default=15, server_default="15")
+    lesson_content_json = db.Column(JSON_VARIANT, nullable=False)
+    is_completed = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("false"))
+    created_at = db.Column(db.BigInteger, nullable=False)
+    completed_at = db.Column(db.BigInteger, nullable=True)
